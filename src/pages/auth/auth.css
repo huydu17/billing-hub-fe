@@ -1,0 +1,250 @@
+/* Auth Layout */
+.auth-layout {
+  min-height: 100vh;
+  width: 100%;
+  background: #f0f2f5;
+  background-image: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  position: relative;
+  display: flex;
+}
+
+.auth-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  position: relative;
+}
+
+/* Auth Cards (ForgotPassword, ResetPassword, MfaVerification) */
+.auth-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 40px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  width: 100%;
+  max-width: 450px;
+}
+
+.auth-header {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.icon-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 16px;
+}
+
+/* Different states for circles */
+.auth-card .icon-circle {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+/* ResetPassword specific icon color */
+.reset-password-page .icon-circle {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+/* MFA specific icon color */
+.mfa-page .icon-circle {
+  background: #fff7e6;
+  color: #faad14;
+}
+
+.auth-header h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.auth-header p {
+  color: #8c8c8c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.icon-gray {
+  color: #bfbfbf;
+}
+
+.submit-btn {
+  height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.auth-navigation {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.back-to-login {
+  color: #8c8c8c;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s;
+  text-decoration: none;
+}
+
+.back-to-login:hover {
+  color: #1890ff;
+}
+
+/* Login Page Specific */
+.login-page {
+  width: 100%;
+  height: 100vh;
+  background: white;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.left-panel {
+  background: linear-gradient(135deg, #1890ff 0%, #0050b3 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  padding: 60px;
+  position: relative;
+}
+
+.branding-content {
+  max-width: 500px;
+}
+
+.logo-box {
+  width: 64px;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.logo-txt {
+  font-size: 36px;
+  font-weight: 800;
+  color: white;
+}
+
+.branding-title {
+  font-size: 42px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 16px;
+}
+
+.branding-subtitle {
+  font-size: 18px;
+  opacity: 0.9;
+  margin-bottom: 40px;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.feature-icon {
+  color: #52c41a;
+  font-size: 20px;
+}
+
+.right-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: #fff;
+}
+
+.form-wrapper {
+  width: 100%;
+  max-width: 400px;
+}
+
+.form-header {
+  margin-bottom: 40px;
+}
+
+.form-header h2 {
+  font-size: 32px;
+  font-weight: 700;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.form-header p {
+  color: #8c8c8c;
+  font-size: 16px;
+}
+
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.forgot-link {
+  color: #1890ff;
+  text-decoration: none;
+}
+
+.login-page .submit-btn {
+  height: 48px;
+}
+
+/* MFA OTP Input Specific */
+.otp-input {
+  font-size: 28px;
+  letter-spacing: 12px;
+  text-align: center;
+  height: 56px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+}
+
+.resend-section {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.resend-btn {
+  padding: 0 4px;
+  font-weight: 500;
+}

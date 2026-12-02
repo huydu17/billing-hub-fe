@@ -1,0 +1,190 @@
+:root {
+  /* Colors */
+  --primary-color: #1890ff;
+  --success-color: #52c41a;
+  --warning-color: #faad14;
+  --error-color: #f5222d;
+  --text-primary: #262626;
+  --text-secondary: #595959;
+  --text-tertiary: #8c8c8c;
+  --border-color: #f0f0f0;
+  --bg-color: #f0f2f5;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+
+  /* Spacing System */
+  --page-padding: 24px;
+  --space-breadcrumb: 16px;
+  --space-header: 24px;
+  
+  /* Layout */
+  --sidebar-width: 250px;
+  --header-height: 64px;
+}
+
+/* Base Styles */
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-color);
+  font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Page Layout Components */
+.page-container {
+  padding: var(--page-padding);
+  min-height: 100%;
+}
+
+.page-breadcrumb {
+  margin-bottom: var(--space-breadcrumb) !important;
+}
+
+.page-header {
+  margin-bottom: var(--space-header);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 !important;
+  line-height: 1.4;
+}
+
+/* Filter & Action Area */
+.filter-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filter-search {
+  width: 280px;
+}
+
+.filter-select {
+  width: 160px;
+}
+
+.filter-date {
+  width: 260px;
+}
+
+.action-buttons {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+}
+
+/* Card & Table */
+.table-card {
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+}
+
+/* Common Cell Styles */
+.price-text {
+  font-weight: 600;
+  color: var(--error-color);
+}
+
+.text-blue { color: var(--primary-color); }
+.text-orange { color: #fa8c16; }
+.text-red { color: var(--error-color); }
+.text-green { color: var(--success-color); }
+.text-gray { color: var(--text-tertiary); }
+
+/* Buttons & Icons */
+.action-btn {
+  padding: 4px 8px;
+}
+.action-btn:hover {
+  background-color: #f5f5f5;
+}
+
+/* Drawer & Footer */
+.drawer-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  border-top: 1px solid var(--border-color);
+  padding: 10px 16px;
+  background: #fff;
+  text-align: right;
+  z-index: 1;
+}
+
+/* --- GLOBAL PRINT STYLES --- */
+@media print {
+  @page {
+    size: auto;
+    margin: 0mm; /* Xóa bỏ Header và Footer mặc định của trình duyệt */
+  }
+
+  /* Ẩn toàn bộ thành phần thừa */
+  .ant-layout-sider,
+  .ant-layout-header,
+  .breadcrumb-print-hide,
+  .action-bar,
+  .ant-back-top,
+  .ant-btn:not(.print-visible),
+  .breadcrumb-print-hide * {
+    display: none !important;
+  }
+
+  /* Ép khung Layout tràn màn hình */
+  html, body {
+    height: auto !important;
+    background: white !important;
+  }
+
+  .ant-layout, 
+  .ant-layout-content,
+  .page-container,
+  .invoice-detail-container {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    padding-bottom: 0 !important; /* Xóa lề dưới */
+    background: white !important;
+    overflow: visible !important;
+  }
+
+  /* Quan trọng: Xóa bỏ các lề do Ant Design tự động tính toán */
+  .ant-layout-content {
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+  }
+
+  /* Căn chỉnh tờ hóa đơn */
+  .invoice-paper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12mm !important; /* Giảm lề xuống 10mm */
+    box-shadow: none !important;
+    border: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  body {
+    width: 100% !important;
+    padding: 0 !important; /* Xóa mọi lề body */
+  }
+}
