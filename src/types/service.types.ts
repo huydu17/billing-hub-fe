@@ -28,16 +28,19 @@ export interface ServiceUpdatePayload {
   isActive?: boolean;
 }
 
-// Lịch sử giá - khớp ServicePriceHistory.java
+// Lịch sử giá - khớp ServicePriceHistoryResponse.java
 export interface IServicePriceHistory {
   id: number;
+  serviceId?: number;
   oldPrice?: number;
   newPrice: number;
+  oldTaxRate?: number;
+  newTaxRate?: number;
   changedAt?: string;
   changedBy?: {
     id: number;
     firstName: string;
     lastName: string;
+    email?: string;
   };
-  reason?: string;
 }

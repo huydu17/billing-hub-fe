@@ -407,6 +407,20 @@ export default function ServiceListView() {
       render: (v: number) => <strong style={{ color: '#f5222d' }}>{formatCurrency(v)}</strong>,
     },
     {
+      title: 'VAT cũ → mới',
+      key: 'taxRateChange',
+      render: (_: any, r: IServicePriceHistory) => {
+        if (r.oldTaxRate == null && r.newTaxRate == null) {
+          return <span style={{ color: '#bfbfbf' }}>-</span>;
+        }
+        return (
+          <Tag color={r.oldTaxRate !== r.newTaxRate ? 'orange' : 'blue'}>
+            {r.oldTaxRate ?? '-'}% → {r.newTaxRate ?? '-'}%
+          </Tag>
+        );
+      },
+    },
+    {
       title: 'Thay đổi bởi',
       key: 'changedBy',
       render: (_: any, r: IServicePriceHistory) =>

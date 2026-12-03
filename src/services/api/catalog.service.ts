@@ -58,17 +58,20 @@ function mapService(raw: any): IService {
 function mapPriceHistory(raw: any): IServicePriceHistory {
   return {
     id: raw.id,
+    serviceId: raw.serviceId != null ? Number(raw.serviceId) : undefined,
     oldPrice: raw.oldPrice != null ? Number(raw.oldPrice) : undefined,
     newPrice: Number(raw.newPrice) || 0,
+    oldTaxRate: raw.oldTaxRate != null ? Number(raw.oldTaxRate) : undefined,
+    newTaxRate: raw.newTaxRate != null ? Number(raw.newTaxRate) : undefined,
     changedAt: raw.changedAt,
     changedBy: raw.changedBy
       ? {
           id: raw.changedBy.id,
           firstName: raw.changedBy.firstName || '',
           lastName: raw.changedBy.lastName || '',
+          email: raw.changedBy.email,
         }
       : undefined,
-    reason: raw.reason,
   };
 }
 
