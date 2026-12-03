@@ -22,8 +22,6 @@ import invoiceService from '@/services/api/invoice.service';
 import paymentService from '@/services/api/payment.service';
 import settingService, { type SystemSettingsData } from '@/services/api/setting.service';
 import type { IInvoice } from '@/types/invoice.types';
-// @ts-ignore
-import html2pdf from 'html2pdf.js/dist/html2pdf.bundle.min.js';
 
 export default function InvoiceDetailView() {
   const { id } = useParams<{ id: string }>();
@@ -91,32 +89,22 @@ export default function InvoiceDetailView() {
     }
   };
 
-  const handleExportPDF = () => {
-    const element = document.querySelector('.invoice-paper') as HTMLElement;
-    
-    if (!element || !invoice) {
-      message.error('Không tìm thấy nội dung hóa đơn để xuất PDF!');
+  const handleExportPDF = async () => {
+    if (!invoice?.id) {
+      message.error('Không tìm thấy thông tin hóa đơn để xuất PDF!');
       return;
     }
 
-    const opt = {
-      margin: 5,
-      filename: `Hoa_don_${invoice.invoiceNumber}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { scale: 3, useCORS: true, letterRendering: true },
-      jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
-    };
-
-    const hideLoading = message.loading('Đang khởi tạo tệp PDF...', 0);
-    
-    html2pdf().set(opt).from(element).save().then(() => {
+    const hideLoading = message.loading('Đang tải tệp PDF hóa đơn từ máy chủ...', 0);
+    try {
+      await invoiceService.downloadInvoicePdf(invoice.id, invoice.invoiceNumber);
       hideLoading();
-      message.success('Xuất PDF thành công!');
-    }).catch((err: any) => {
+      message.success(`Đã tải xuống Hoa_don_${invoice.invoiceNumber}.pdf!`);
+    } catch (err: any) {
       hideLoading();
-      console.error('PDF Export Error:', err);
-      message.error('Có lỗi xảy ra khi xuất PDF');
-    });
+      console.error('PDF Download Error:', err);
+      message.error(err.message || 'Có lỗi xảy ra khi tải tệp PDF hóa đơn');
+    }
   };
 
   if (loading || !invoice) {

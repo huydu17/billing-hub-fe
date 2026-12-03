@@ -16,7 +16,10 @@ import {
   Row,
   Col,
   message,
-  Popconfirm
+  Popconfirm,
+  Switch,
+  Alert,
+  Statistic
 } from 'antd';
 import { 
   SearchOutlined, 
@@ -24,14 +27,15 @@ import {
   EyeOutlined, 
   CheckCircleOutlined, 
   DeleteOutlined, 
-  ExclamationCircleOutlined,
-  ReloadOutlined
+  ReloadOutlined,
+  ThunderboltOutlined,
+  FilePdfOutlined
 } from '@ant-design/icons';
 import ExcelExportButton from '@/components/common/ExcelExportButton';
 import invoiceService from '@/services/api/invoice.service';
 import customerService from '@/services/api/customer.service';
 import catalogService from '@/services/api/catalog.service';
-import type { IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
+import type { IAutoBillingBatchResult, IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
 import type { ICustomer } from '@/types/customer.types';
 import type { IService } from '@/types/service.types';
 import { InvoiceStatus } from '@/constants/status.constants';
@@ -54,6 +58,14 @@ export default function InvoiceListView() {
   const [customers, setCustomers] = useState<ICustomer[]>([]);
   const [services, setServices] = useState<IService[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  // --- STATE: Modal Chốt cước tự động ---
+  const [isAutoBillingOpen, setIsAutoBillingOpen] = useState(false);
+  const [autoBillingDate, setAutoBillingDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [autoIssueEnabled, setAutoIssueEnabled] = useState(false);
+  const [autoBillingLoading, setAutoBillingLoading] = useState(false);
+  const [autoBillingResult, setAutoBillingResult] = useState<IAutoBillingBatchResult | null>(null);
+  const [downloadingPdfId, setDownloadingPdfId] = useState<string | null>(null);
 
   // Tính nháp số tiền
   const [calcSubtotal, setCalcSubtotal] = useState(0);
@@ -237,6 +249,38 @@ export default function InvoiceListView() {
     }
   };
 
+  // Tải PDF hóa đơn từ server
+  const handleDownloadPdf = async (record: IInvoice) => {
+    setDownloadingPdfId(record.id);
+    try {
+      await invoiceService.downloadInvoicePdf(record.id, record.invoiceNumber);
+      message.success(`Đã tải PDF hóa đơn ${record.invoiceNumber}`);
+    } catch (err: any) {
+      message.error(err.message || 'Không thể tải tệp PDF hóa đơn');
+    } finally {
+      setDownloadingPdfId(null);
+    }
+  };
+
+  // Kích hoạt chốt cước tự động
+  const handleRunAutoBilling = async () => {
+    setAutoBillingLoading(true);
+    try {
+      const result = await invoiceService.triggerAutoBilling(autoIssueEnabled, autoBillingDate);
+      setAutoBillingResult(result);
+      if (result.generatedInvoicesCount > 0) {
+        message.success(`Đã tự động sinh ${result.generatedInvoicesCount} hóa đơn mới!`);
+        fetchInvoices();
+      } else {
+        message.info(`Đã quét ${result.scannedSubscriptionsCount} thuê bao — không có hóa đơn mới cần tạo.`);
+      }
+    } catch (err: any) {
+      message.error(err.message || 'Kích hoạt chốt cước tự động thất bại');
+    } finally {
+      setAutoBillingLoading(false);
+    }
+  };
+
   // Excel data
   const excelData = useMemo(() => {
     return invoices.map(i => ({
@@ -333,6 +377,18 @@ export default function InvoiceListView() {
             </Button>
           </Tooltip>
 
+          <Tooltip title="Tải PDF hóa đơn">
+            <Button
+              type="text"
+              size="small"
+              loading={downloadingPdfId === record.id}
+              onClick={() => handleDownloadPdf(record)}
+              style={{ color: '#722ed1' }}
+            >
+              <FilePdfOutlined />
+            </Button>
+          </Tooltip>
+
           {record.status === InvoiceStatus.DRAFT && (
             <Tooltip title="Phát hành hóa đơn">
               <Popconfirm
@@ -410,6 +466,16 @@ export default function InvoiceListView() {
           </Select>
 
           <Button icon={<ReloadOutlined />} onClick={fetchInvoices}>Làm mới</Button>
+          <Button
+            icon={<ThunderboltOutlined />}
+            onClick={() => {
+              setAutoBillingResult(null);
+              setIsAutoBillingOpen(true);
+            }}
+            style={{ borderColor: '#fa8c16', color: '#fa8c16' }}
+          >
+            Chốt cước tự động
+          </Button>
           <ExcelExportButton 
             data={excelData} 
             filename="Danh_sach_hoa_don" 
@@ -607,6 +673,106 @@ export default function InvoiceListView() {
             </Col>
           </Row>
         </Form>
+      </Modal>
+
+      {/* Modal Chốt cước tự động (Auto-Invoicing Batch) */}
+      <Modal
+        open={isAutoBillingOpen}
+        title="Kích hoạt Chốt cước Tự động (Auto-Invoicing)"
+        width={680}
+        onCancel={() => setIsAutoBillingOpen(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsAutoBillingOpen(false)}>
+            Đóng
+          </Button>,
+          <Button
+            key="run"
+            type="primary"
+            icon={<ThunderboltOutlined />}
+            loading={autoBillingLoading}
+            onClick={handleRunAutoBilling}
+            style={{ backgroundColor: '#fa8c16', borderColor: '#fa8c16' }}
+          >
+            Chạy chốt cước ngay
+          </Button>
+        ]}
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Hệ thống sẽ quét toàn bộ Thuê bao (Subscriptions) đang ACTIVE có ngày chốt cước (next_bill_date) nhỏ hơn hoặc bằng ngày chọn, tự động sinh hóa đơn và cập nhật chu kỳ tiếp theo."
+        />
+
+        <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
+          <Col span={12}>
+            <label style={{ display: 'block', marginBottom: 6, fontWeight: 500 }}>
+              Ngày chốt cước (As-of Date):
+            </label>
+            <Input
+              type="date"
+              value={autoBillingDate}
+              onChange={(e) => setAutoBillingDate(e.target.value)}
+            />
+          </Col>
+          <Col span={12}>
+            <label style={{ display: 'block', marginBottom: 6, fontWeight: 500 }}>
+              Tự động Phát hành &amp; Gửi Email PDF:
+            </label>
+            <Space>
+              <Switch
+                checked={autoIssueEnabled}
+                onChange={setAutoIssueEnabled}
+                checkedChildren="ISSUED"
+                unCheckedChildren="DRAFT"
+              />
+              <span style={{ color: '#595959', fontSize: 13 }}>
+                {autoIssueEnabled ? 'Phát hành & gửi email PDF ngay' : 'Tạo bản nháp (DRAFT) để kế toán duyệt'}
+              </span>
+            </Space>
+          </Col>
+        </Row>
+
+        {autoBillingResult && (
+          <div style={{ marginTop: 16, padding: 14, background: '#fafafa', borderRadius: 8, border: '1px solid #f0f0f0' }}>
+            <Row gutter={12} style={{ marginBottom: 12 }}>
+              <Col span={6}>
+                <Statistic title="Thuê bao quét" value={autoBillingResult.scannedSubscriptionsCount} />
+              </Col>
+              <Col span={6}>
+                <Statistic
+                  title="HĐ mới tạo"
+                  value={autoBillingResult.generatedInvoicesCount}
+                  valueStyle={{ color: '#52c41a' }}
+                />
+              </Col>
+              <Col span={6}>
+                <Statistic
+                  title="Đã gửi Email PDF"
+                  value={autoBillingResult.issuedAndEmailedCount}
+                  valueStyle={{ color: '#1890ff' }}
+                />
+              </Col>
+              <Col span={6}>
+                <Statistic
+                  title="Bỏ qua (trùng/ngừng)"
+                  value={autoBillingResult.skippedAlreadyBilledCount + autoBillingResult.skippedInactiveCustomerCount}
+                />
+              </Col>
+            </Row>
+
+            {autoBillingResult.details && autoBillingResult.details.length > 0 && (
+              <div style={{ maxHeight: 200, overflowY: 'auto', fontSize: 13, color: '#595959' }}>
+                <strong>Chi tiết thực thi:</strong>
+                <ul style={{ paddingLeft: 18, margin: '6px 0 0 0' }}>
+                  {autoBillingResult.details.map((line, i) => (
+                    <li key={i} style={{ marginBottom: 4 }}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

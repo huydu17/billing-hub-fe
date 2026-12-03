@@ -1,5 +1,5 @@
 import axiosClient from './axiosClient';
-import type { IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
+import type { IAutoBillingBatchResult, IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
 import type { InvoiceStatus } from '@/constants/status.constants';
 
 interface HttpResponse<T = any> {
@@ -167,6 +167,46 @@ export const invoiceService = {
    */
   async sendDebtReminder(customerId: number | string): Promise<void> {
     await axiosClient.post<HttpResponse>(`/api/v1/invoices/customer/${customerId}/send-reminder`);
+  },
+
+  /**
+   * Kích hoạt tiến trình chốt cước tự động từ các thuê bao đến hạn
+   * POST /api/v1/invoices/trigger-auto-billing?autoIssue=...&asOfDate=...
+   */
+  async triggerAutoBilling(autoIssue = false, asOfDate?: string): Promise<IAutoBillingBatchResult> {
+    const params: Record<string, any> = { autoIssue };
+    if (asOfDate) params.asOfDate = asOfDate;
+
+    const res = await axiosClient.post<HttpResponse<{ billingResult: IAutoBillingBatchResult }>>(
+      '/api/v1/invoices/trigger-auto-billing',
+      null,
+      { params }
+    );
+    const result = res.data.data?.billingResult;
+    if (!result) throw new Error(res.data.message || 'Kích hoạt chốt cước tự động thất bại');
+    return result;
+  },
+
+  /**
+   * Tải tệp PDF hóa đơn chính thức từ Backend (OpenPDF)
+   * GET /api/v1/invoices/:id/pdf
+   */
+  async downloadInvoicePdf(id: string | number, invoiceNumber: string): Promise<void> {
+    const res = await axiosClient.get<Blob>(`/api/v1/invoices/${id}/pdf`, {
+      responseType: 'blob',
+      headers: {
+        Accept: 'application/pdf',
+      },
+    });
+    const blob = new Blob([res.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Hoa_don_${invoiceNumber || id}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   },
 };
 

@@ -66,3 +66,16 @@ export interface ICustomerDebt {
   overdue90: number;
   unpaidInvoicesCount: number;
 }
+
+export interface IAutoBillingBatchResult {
+  executionDate: string;
+  autoIssued: boolean;
+  scannedSubscriptionsCount: number;
+  generatedInvoicesCount: number;
+  issuedAndEmailedCount: number;
+  skippedAlreadyBilledCount: number;
+  skippedInactiveCustomerCount: number;
+  failedCount: number;
+  generatedInvoiceNumbers: string[];
+  details: string[];
+}
