@@ -11,6 +11,8 @@ interface AuthContextType {
   verifyMfa: (email: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  hasRole: (roles: string | string[]) => boolean;
+  hasPermission: (permissions: string | string[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -75,6 +77,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const hasRole = (roles: string | string[]): boolean => {
+    if (!user?.roleName) return false;
+    const userRoles = user.roleName.split(',').map((r) => r.trim().toUpperCase());
+    if (userRoles.includes('ADMIN') || userRoles.includes('SYSADMIN')) return true;
+    const required = Array.isArray(roles) ? roles : [roles];
+    return required.some((role) => userRoles.includes(role.trim().toUpperCase()));
+  };
+
+  const hasPermission = (permissions: string | string[]): boolean => {
+    if (!user) return false;
+    if (hasRole(['ADMIN', 'SYSADMIN'])) return true;
+    if (!user.permissions) return false;
+    const userPerms = user.permissions.split(',').map((p) => p.trim().toLowerCase());
+    const required = Array.isArray(permissions) ? permissions : [permissions];
+    return required.some((perm) => userPerms.includes(perm.trim().toLowerCase()));
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -85,6 +104,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         verifyMfa,
         logout,
         refreshProfile,
+        hasRole,
+        hasPermission,
       }}
     >
       {children}
