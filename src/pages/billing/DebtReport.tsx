@@ -9,24 +9,29 @@ import {
   Col,
   Statistic,
   message,
-  Popconfirm
+  Popconfirm,
+  Modal
 } from 'antd';
 import { 
   SearchOutlined, 
   MailOutlined,
   ReloadOutlined,
   AlertOutlined,
-  CheckCircleOutlined
+  CheckCircleOutlined,
+  ThunderboltOutlined
 } from '@ant-design/icons';
 import ExcelExportButton from '@/components/common/ExcelExportButton';
 import invoiceService from '@/services/api/invoice.service';
-import type { ICustomerDebt } from '@/types/invoice.types';
+import type { ICustomerDebt, IDunningBatchResult } from '@/types/invoice.types';
 
 export default function DebtReportView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debts, setDebts] = useState<ICustomerDebt[]>([]);
   const [loading, setLoading] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
+  const [dunningLoading, setDunningLoading] = useState(false);
+  const [dunningResult, setDunningResult] = useState<IDunningBatchResult | null>(null);
+  const [isDunningModalOpen, setIsDunningModalOpen] = useState(false);
 
   const formatCurrency = (val: number) => {
     if (!val || val === 0) return '-';
@@ -67,6 +72,22 @@ export default function DebtReportView() {
       message.error(err.message || 'Gửi email nhắc nợ thất bại');
     } finally {
       setSendingId(null);
+    }
+  };
+
+  // Kích hoạt Dunning Job thủ công
+  const handleTriggerDunning = async () => {
+    setDunningLoading(true);
+    try {
+      const result = await invoiceService.triggerDunningJob();
+      setDunningResult(result);
+      setIsDunningModalOpen(true);
+      message.success('Đã hoàn tất tiến trình quét Dunning & nhắc nợ!');
+      fetchDebtReport();
+    } catch (err: any) {
+      message.error(err.message || 'Kích hoạt Dunning Job thất bại');
+    } finally {
+      setDunningLoading(false);
     }
   };
 
@@ -218,6 +239,22 @@ export default function DebtReportView() {
           />
 
           <Button icon={<ReloadOutlined />} onClick={fetchDebtReport}>Làm mới</Button>
+          <Popconfirm
+            title="Chạy tiến trình Dunning & Nhắc nợ"
+            description="Hệ thống sẽ quét hóa đơn quá hạn, gửi email nhắc nợ và tự động tạm khóa (SUSPENDED) nếu bật Auto-Suspend. Tiếp tục?"
+            onConfirm={handleTriggerDunning}
+            okText="Chạy ngay"
+            cancelText="Hủy"
+          >
+            <Button
+              type="primary"
+              icon={<ThunderboltOutlined />}
+              loading={dunningLoading}
+              style={{ backgroundColor: '#fa8c16', borderColor: '#fa8c16' }}
+            >
+              Chạy Dunning Job
+            </Button>
+          </Popconfirm>
           <ExcelExportButton 
             data={excelData} 
             filename="Bao_cao_cong_no_khach_hang" 
@@ -275,6 +312,47 @@ export default function DebtReportView() {
           scroll={{ x: 1100 }}
         />
       </Card>
+
+      <Modal
+        open={isDunningModalOpen}
+        title="Kết quả Tiến trình Dunning & Nhắc nợ"
+        width={640}
+        onCancel={() => setIsDunningModalOpen(false)}
+        footer={[
+          <Button key="close" type="primary" onClick={() => setIsDunningModalOpen(false)}>
+            Đóng
+          </Button>
+        ]}
+      >
+        {dunningResult && (
+          <div>
+            <Row gutter={12} style={{ marginBottom: 16 }}>
+              <Col span={6}>
+                <Statistic title="HĐ Quá hạn mới" value={dunningResult.overdueInvoicesCount} valueStyle={{ color: '#cf1322' }} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="Email đã gửi" value={dunningResult.reminderEmailsSentCount} valueStyle={{ color: '#1890ff' }} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="KH Tạm khóa" value={dunningResult.suspendedCustomersCount} valueStyle={{ color: '#fa8c16' }} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="Bỏ qua (Anti-spam)" value={dunningResult.skippedDueToAntiSpamCount} />
+              </Col>
+            </Row>
+            {dunningResult.details && dunningResult.details.length > 0 && (
+              <div style={{ maxHeight: 220, overflowY: 'auto', background: '#fafafa', padding: 12, borderRadius: 6, fontSize: 13 }}>
+                <strong>Chi tiết thực thi:</strong>
+                <ul style={{ paddingLeft: 18, margin: '6px 0 0 0' }}>
+                  {dunningResult.details.map((line, i) => (
+                    <li key={i} style={{ marginBottom: 4 }}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

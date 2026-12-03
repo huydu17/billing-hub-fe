@@ -79,3 +79,12 @@ export interface IAutoBillingBatchResult {
   generatedInvoiceNumbers: string[];
   details: string[];
 }
+
+export interface IDunningBatchResult {
+  executionDate: string;
+  overdueInvoicesCount: number;
+  reminderEmailsSentCount: number;
+  skippedDueToAntiSpamCount: number;
+  suspendedCustomersCount: number;
+  details: string[];
+}

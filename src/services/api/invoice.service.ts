@@ -1,5 +1,5 @@
 import axiosClient from './axiosClient';
-import type { IAutoBillingBatchResult, IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
+import type { IAutoBillingBatchResult, IDunningBatchResult, IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
 import type { InvoiceStatus } from '@/constants/status.constants';
 
 interface HttpResponse<T = any> {
@@ -184,6 +184,19 @@ export const invoiceService = {
     );
     const result = res.data.data?.billingResult;
     if (!result) throw new Error(res.data.message || 'Kích hoạt chốt cước tự động thất bại');
+    return result;
+  },
+
+  /**
+   * Kích hoạt tiến trình quét hóa đơn quá hạn, nhắc nợ & tự khóa khách hàng (Dunning Job)
+   * POST /api/v1/invoices/trigger-dunning-job
+   */
+  async triggerDunningJob(): Promise<IDunningBatchResult> {
+    const res = await axiosClient.post<HttpResponse<{ dunningResult: IDunningBatchResult }>>(
+      '/api/v1/invoices/trigger-dunning-job'
+    );
+    const result = res.data.data?.dunningResult;
+    if (!result) throw new Error(res.data.message || 'Kích hoạt Dunning Job thất bại');
     return result;
   },
 
