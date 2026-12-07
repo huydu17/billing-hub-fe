@@ -17,7 +17,7 @@ import {
   Spin,
   message 
 } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import settingService, { type SystemSettingsData } from '@/services/api/setting.service';
 import './system.css';
 
@@ -29,6 +29,7 @@ export default function SystemSettingsView() {
   const [activeTab, setActiveTab] = useState('org');
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const [settings, setSettings] = useState<SystemSettingsData>({
     companyName: 'CÔNG TY TNHH CÔNG NGHỆ VNPT-IT',
@@ -85,6 +86,30 @@ export default function SystemSettingsView() {
     message.info('Đã hoàn tác các thay đổi.');
   };
 
+  const handleLogoUpload = async (file: File) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      message.error('Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP!');
+      return false;
+    }
+    if (file.size / 1024 / 1024 > 5) {
+      message.error('Dung lượng logo tối đa là 5MB!');
+      return false;
+    }
+    setUploadingLogo(true);
+    try {
+      const updated = await settingService.uploadCompanyLogo(file);
+      setSettings(updated);
+      form.setFieldsValue(updated);
+      message.success('Cập nhật Logo công ty thành công!');
+    } catch (err: any) {
+      message.error(err.response?.data?.message || err.message || 'Tải Logo công ty thất bại');
+    } finally {
+      setUploadingLogo(false);
+    }
+    return false;
+  };
+
   const tabItems = [
     {
       key: 'org',
@@ -98,13 +123,20 @@ export default function SystemSettingsView() {
             {/* Upload Logo */}
             <Form.Item label="Logo công ty">
               <Upload
-                name="avatar"
+                name="file"
                 listType="picture-card"
                 className="avatar-uploader"
                 showUploadList={false}
+                accept="image/png,image/jpeg,image/webp"
+                beforeUpload={(file) => handleLogoUpload(file as File)}
               >
-                {settings.logoUrl ? (
-                  <img src={settings.logoUrl} alt="avatar" className="logo-preview" style={{ maxWidth: '100%', maxHeight: 100, objectFit: 'contain' }} />
+                {uploadingLogo ? (
+                  <div>
+                    <LoadingOutlined />
+                    <div style={{ marginTop: 8 }}>Đang tải...</div>
+                  </div>
+                ) : settings.logoUrl ? (
+                  <img src={settings.logoUrl} alt="company logo" className="logo-preview" style={{ maxWidth: '100%', maxHeight: 100, objectFit: 'contain' }} />
                 ) : (
                   <div>
                     <PlusOutlined />
@@ -112,7 +144,7 @@ export default function SystemSettingsView() {
                   </div>
                 )}
               </Upload>
-              <div className="help-text" style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>Khuyến nghị: Định dạng PNG trong suốt, kích thước 400x100px.</div>
+              <div className="help-text" style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>Khuyến nghị: Định dạng PNG/JPG/WEBP (tối đa 5MB), lưu trữ trên AWS S3.</div>
             </Form.Item>
 
             <Row gutter={16}>

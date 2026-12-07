@@ -112,6 +112,19 @@ export const userService = {
 
   async updatePermissionMatrix(rolePermissions: Record<string, Record<string, boolean>>): Promise<void> {
     await axiosClient.put<ApiResponse<void>>('/api/v1/roles/permissions-matrix', { rolePermissions });
+  },
+
+  async uploadAvatar(file: File): Promise<UserResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await axiosClient.post<ApiResponse<UserResponse>>(
+      '/api/v1/users/me/avatar',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    const user = response.data.data;
+    if (!user) throw new Error(response.data.message || 'Tải ảnh đại diện thất bại');
+    return user;
   }
 };
 

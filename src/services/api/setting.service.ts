@@ -63,6 +63,23 @@ export const settingService = {
     const res = await axiosClient.put<HttpResponse<{ settings: SystemSettingsData }>>('/api/v1/settings', data);
     return res.data.data?.settings || (data as SystemSettingsData);
   },
+
+  /**
+   * Upload Logo công ty lên AWS S3
+   * POST /api/v1/settings/logo
+   */
+  async uploadCompanyLogo(file: File): Promise<SystemSettingsData> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axiosClient.post<HttpResponse<{ settings: SystemSettingsData; logoUrl: string }>>(
+      '/api/v1/settings/logo',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    const settings = res.data.data?.settings;
+    if (!settings) throw new Error(res.data.message || 'Tải Logo công ty thất bại');
+    return settings;
+  },
 };
 
 export default settingService;

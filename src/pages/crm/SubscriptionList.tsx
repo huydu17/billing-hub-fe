@@ -227,14 +227,15 @@ export default function SubscriptionListView() {
 
   const handleSave = async () => {
     try {
-      const values = await form.validateFields();
+      await form.validateFields();
+      const values = form.getFieldsValue(true);
       setSubmitting(true);
 
       const payload: SubscriptionCreatePayload = {
         customerId: Number(values.customerId),
         serviceId: Number(values.serviceId),
         billingCycle: values.cycle as BillingCycle,
-        contractedPrice: Number(values.contractedPrice),
+        contractedPrice: Number(values.contractedPrice ?? contractedPrice),
         startDate: values.startDate || new Date().toISOString().split('T')[0],
       };
 

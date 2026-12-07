@@ -13,13 +13,15 @@ import {
   Switch, 
   Button, 
   Spin,
+  Upload,
   message 
 } from 'antd';
 import { 
   UserOutlined, 
   LockOutlined, 
   SafetyCertificateOutlined, 
-  CheckCircleOutlined 
+  CheckCircleOutlined,
+  UploadOutlined
 } from '@ant-design/icons';
 import { useAuth } from '@/context/AuthContext';
 import { authService } from '@/services/api/auth.service';
@@ -38,6 +40,7 @@ export default function UserProfileView() {
   const [updatingProfile, setUpdatingProfile] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [togglingMfa, setTogglingMfa] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
@@ -131,6 +134,35 @@ export default function UserProfileView() {
     } finally {
       setTogglingMfa(false);
     }
+  };
+
+  const handleAvatarUpload = async (file: File) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      message.error('Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP!');
+      return false;
+    }
+    if (file.size / 1024 / 1024 > 5) {
+      message.error('Dung lượng ảnh tối đa là 5MB!');
+      return false;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const updatedUser = await userService.uploadAvatar(file);
+      setCurrentUser((prev) =>
+        prev
+          ? { ...prev, ...updatedUser, createdAt: updatedUser.createdAt ?? prev.createdAt }
+          : (updatedUser as UserResponse)
+      );
+      await refreshProfile();
+      message.success('Cập nhật ảnh đại diện thành công!');
+    } catch (err: any) {
+      message.error(err.response?.data?.message || err.message || 'Tải ảnh đại diện thất bại');
+    } finally {
+      setUploadingAvatar(false);
+    }
+    return false;
   };
 
   const userFullName = currentUser 
@@ -295,9 +327,21 @@ export default function UserProfileView() {
               <div style={{ padding: '12px 0' }}>
                 <Avatar 
                   size={100} 
+                  src={currentUser?.imageUrl}
                   icon={<UserOutlined />} 
-                  style={{ backgroundColor: '#1890ff', marginBottom: 16 }} 
+                  style={{ backgroundColor: '#1890ff', marginBottom: 12 }} 
                 />
+                <div style={{ marginBottom: 14 }}>
+                  <Upload
+                    showUploadList={false}
+                    accept="image/png,image/jpeg,image/webp"
+                    beforeUpload={(file) => handleAvatarUpload(file as File)}
+                  >
+                    <Button size="small" icon={<UploadOutlined />} loading={uploadingAvatar}>
+                      Đổi ảnh đại diện
+                    </Button>
+                  </Upload>
+                </div>
                 <h3 style={{ fontSize: 18, fontWeight: 700, color: '#262626', margin: '0 0 4px 0' }}>
                   {userFullName}
                 </h3>
