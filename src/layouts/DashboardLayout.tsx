@@ -22,7 +22,7 @@ export default function DashboardLayout() {
         width={256}
         className="sidebar-container"
       >
-        <div className="logo-box">
+        <div className={`sidebar-logo-box${collapsed ? ' collapsed' : ''}`}>
           <div className="logo-icon"></div>
           {!collapsed && <span className="logo-text">BILLING HUB</span>}
         </div>

@@ -303,6 +303,11 @@ export default function AuditLogView() {
               <Option value="CREATE">Thêm mới</Option>
               <Option value="UPDATE">Cập nhật</Option>
               <Option value="DELETE">Xóa</Option>
+              <Option value="ISSUE">Phát hành HĐ</Option>
+              <Option value="CANCEL">Hủy</Option>
+              <Option value="STATUS_CHANGE">Đổi trạng thái</Option>
+              <Option value="AUTO_CREATE">Tạo tự động</Option>
+              <Option value="WIN_BACK">Tái kích hoạt</Option>
             </Select>
 
             <Button icon={<ReloadOutlined />} onClick={fetchDataLogs}>Làm mới</Button>
@@ -374,7 +379,12 @@ export default function AuditLogView() {
       </div>
 
       <Card bordered={false} className="tabs-card">
-        <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={tabItems}
+          tabBarStyle={{ padding: '8px 24px 0', marginBottom: 0 }}
+        />
       </Card>
 
       {/* Detail Modal */}

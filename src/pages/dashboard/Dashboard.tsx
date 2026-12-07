@@ -53,7 +53,10 @@ export default function DashboardView() {
   const formatDate = (iso?: string) => {
     if (!iso) return '-';
     try {
-      return new Date(iso).toLocaleDateString('vi-VN');
+      const d = new Date(iso);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dd}/${mm}/${d.getFullYear()}`;
     } catch {
       return iso;
     }
@@ -226,7 +229,7 @@ export default function DashboardView() {
 
         <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
           {/* Main Content Area */}
-          <Col span={16}>
+          <Col xs={24} lg={16}>
             <Card
               title="Xu hướng Doanh thu & Cước phí"
               bordered={false}
@@ -308,18 +311,43 @@ export default function DashboardView() {
           </Col>
 
           {/* Sidebar Area */}
-          <Col span={8}>
-            <Card title="Cơ cấu Thuê bao Dịch vụ" bordered={false} className="chart-card">
-              <div className="donut-chart-mock">
-                <div className="donut-label">
-                  <span className="total">{stats.activeSubscriptions}</span>
-                  <span className="sub">Đang chạy</span>
-                </div>
-              </div>
-              <ul className="donut-legend" style={{ paddingLeft: 0, listStyle: 'none' }}>
-                <li style={{ marginBottom: 8 }}><span className="dot blue"></span> Thuê bao hoạt động: <strong>{stats.activeSubscriptions}</strong></li>
-                <li style={{ marginBottom: 8 }}><span className="dot green"></span> Khách hàng Active: <strong>{stats.activeCustomers}</strong></li>
-                <li><span className="dot yellow"></span> Khách hàng Lead: <strong>{stats.leadCustomers}</strong></li>
+          <Col xs={24} lg={8}>
+            <Card title="Cơ cấu Thuê bao & Khách hàng" bordered={false} className="chart-card">
+              {(() => {
+                const total = stats.activeSubscriptions + stats.activeCustomers + stats.leadCustomers;
+                const bluePct = total > 0 ? Math.round((stats.activeSubscriptions / total) * 100) : 34;
+                const greenPct = total > 0 ? Math.round((stats.activeCustomers / total) * 100) : 33;
+                const secondStop = Math.min(100, bluePct + greenPct);
+                return (
+                  <div
+                    className="donut-chart-mock"
+                    style={{
+                      background: `conic-gradient(#1890ff 0% ${bluePct}%, #52c41a ${bluePct}% ${secondStop}%, #fadb14 ${secondStop}% 100%)`
+                    }}
+                  >
+                    <div className="donut-label">
+                      <span className="total">{stats.activeSubscriptions}</span>
+                      <span className="sub">Đang chạy</span>
+                    </div>
+                  </div>
+                );
+              })()}
+              <ul className="donut-legend">
+                <li>
+                  <span className="dot blue"></span>
+                  <span>Thuê bao hoạt động</span>
+                  <strong className="val">{stats.activeSubscriptions}</strong>
+                </li>
+                <li>
+                  <span className="dot green"></span>
+                  <span>Khách hàng Active</span>
+                  <strong className="val">{stats.activeCustomers}</strong>
+                </li>
+                <li>
+                  <span className="dot yellow"></span>
+                  <span>Khách hàng Lead</span>
+                  <strong className="val">{stats.leadCustomers}</strong>
+                </li>
               </ul>
             </Card>
 

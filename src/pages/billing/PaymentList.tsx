@@ -418,11 +418,14 @@ export default function PaymentListView() {
                 (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
               }
             >
-              {unpaidInvoices.map(inv => (
-                <Option key={inv.id} value={Number(inv.id)}>
-                  [{inv.invoiceNumber}] - {inv.customerName} ({formatCurrency(inv.totalAmount)})
-                </Option>
-              ))}
+              {unpaidInvoices.map(inv => {
+                const statusTag = inv.status === InvoiceStatus.OVERDUE ? ' [QUÁ HẠN]' : ' [Đã phát hành]';
+                return (
+                  <Option key={inv.id} value={Number(inv.id)}>
+                    {`[${inv.invoiceNumber}]${statusTag} - ${inv.customerName} (${formatCurrency(inv.totalAmount)})`}
+                  </Option>
+                );
+              })}
             </Select>
           </Form.Item>
 

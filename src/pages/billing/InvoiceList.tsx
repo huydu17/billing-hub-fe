@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Breadcrumb, 
   Input, 
@@ -38,18 +38,25 @@ import catalogService from '@/services/api/catalog.service';
 import type { IAutoBillingBatchResult, IInvoice, InvoiceCreatePayload } from '@/types/invoice.types';
 import type { ICustomer } from '@/types/customer.types';
 import type { IService } from '@/types/service.types';
-import { InvoiceStatus } from '@/constants/status.constants';
+import { CustomerStatus, InvoiceStatus } from '@/constants/status.constants';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
 export default function InvoiceListView() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [form] = Form.useForm();
+  const watchedItems: any[] = Form.useWatch('items', form) || [];
 
   // --- STATE: Filters & Data ---
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
   const [filterStatus, setFilterStatus] = useState<string>('');
+
+  useEffect(() => {
+    const q = searchParams.get('search');
+    if (q !== null) setSearchQuery(q);
+  }, [searchParams]);
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -130,9 +137,14 @@ export default function InvoiceListView() {
     try {
       const [custRes, srvRes] = await Promise.all([
         customerService.getCustomers(0, 500),
-        catalogService.getServices(0, 500)
+        catalogService.getServices(0, 500, undefined, true)
       ]);
-      setCustomers(custRes.content);
+      // Chỉ cho phép lập hóa đơn mới cho khách hàng đang hoạt động (ACTIVE) hoặc tiềm năng (LEAD)
+      setCustomers(
+        custRes.content.filter(
+          c => c.status !== CustomerStatus.SUSPENDED && c.status !== CustomerStatus.CHURNED
+        )
+      );
       setServices(srvRes.content);
     } catch (err: any) {
       message.error('Không thể tải danh sách khách hàng và dịch vụ');
@@ -155,7 +167,7 @@ export default function InvoiceListView() {
       dueDate: dueDate.toISOString().split('T')[0],
       notes: '',
       items: [
-        { serviceId: undefined, description: '', quantity: 1, unitPrice: 0 }
+        { serviceId: undefined, quantity: 1, unitPrice: 0 }
       ]
     });
 
@@ -166,16 +178,25 @@ export default function InvoiceListView() {
     loadModalData();
   };
 
-  const handleServiceSelect = (serviceId: number | string, index: number) => {
-    const srv = services.find(s => String(s.id) === String(serviceId));
-    if (srv) {
-      const items = form.getFieldValue('items') || [];
+  const handleServiceSelect = (serviceId: number | string | undefined, index: number) => {
+    const items = [...(form.getFieldValue('items') || [])];
+    if (!serviceId) {
       items[index] = {
         ...items[index],
-        serviceId: Number(srv.id),
-        description: items[index].description || srv.name,
+        serviceId: undefined,
+        unitPrice: 0,
+      };
+      form.setFieldsValue({ items });
+      recalcAmounts();
+      return;
+    }
+    const srv = services.find(s => String(s.id) === String(serviceId));
+    if (srv) {
+      items[index] = {
+        ...items[index],
+        serviceId: srv.id,
         unitPrice: srv.price || 0,
-        quantity: items[index].quantity || 1
+        quantity: items[index]?.quantity || 1
       };
       form.setFieldsValue({ items });
       recalcAmounts();
@@ -208,12 +229,15 @@ export default function InvoiceListView() {
         dueDate: values.dueDate,
         notes: values.notes,
         status: InvoiceStatus.DRAFT,
-        items: (values.items || []).map((it: any) => ({
-          serviceId: it.serviceId ? Number(it.serviceId) : undefined,
-          description: it.description || 'Dịch vụ',
-          quantity: Number(it.quantity) || 1,
-          unitPrice: Number(it.unitPrice) || 0,
-        }))
+        items: (values.items || []).map((it: any) => {
+          const matchedService = services.find(s => String(s.id) === String(it.serviceId));
+          return {
+            serviceId: it.serviceId ? Number(it.serviceId) : undefined,
+            description: matchedService?.name || 'Dịch vụ',
+            quantity: Number(it.quantity) || 1,
+            unitPrice: Number(it.unitPrice) || 0,
+          };
+        })
       };
 
       await invoiceService.createInvoice(payload);
@@ -504,7 +528,7 @@ export default function InvoiceListView() {
       <Modal
         open={isModalVisible}
         title="Lập Hóa đơn Cước phí mới"
-        width={780}
+        width={920}
         onCancel={() => setIsModalVisible(false)}
         footer={[
           <Button key="back" onClick={() => setIsModalVisible(false)}>
@@ -523,7 +547,7 @@ export default function InvoiceListView() {
       >
         <Form form={form} layout="vertical" onValuesChange={recalcAmounts}>
           <Row gutter={16}>
-            <Col span={14}>
+            <Col span={12}>
               <Form.Item 
                 label="Khách hàng" 
                 name="customerId" 
@@ -536,26 +560,30 @@ export default function InvoiceListView() {
                     (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
                   }
                 >
-                  {customers.map(c => (
-                    <Option key={c.id} value={c.id}>
-                      {c.name} {c.email ? `(${c.email})` : ''}
-                    </Option>
-                  ))}
+                  {customers.map(c => {
+                    const contact = c.email ? ` (${c.email})` : '';
+                    const badge = c.status === CustomerStatus.LEAD ? ' [Tiềm năng]' : '';
+                    return (
+                      <Option key={c.id} value={c.id}>
+                        {`${c.name}${contact}${badge}`}
+                      </Option>
+                    );
+                  })}
                 </Select>
               </Form.Item>
             </Col>
 
-            <Col span={5}>
+            <Col span={6}>
               <Form.Item 
-                label="Kỳ cước (MM/YYYY)" 
+                label="Kỳ cước" 
                 name="billingPeriod" 
                 rules={[{ required: true, message: 'Nhập kỳ cước!' }]}
               >
-                <Input placeholder="10/2026" />
+                <Input placeholder="MM/YYYY (VD: 12/2026)" />
               </Form.Item>
             </Col>
 
-            <Col span={5}>
+            <Col span={6}>
               <Form.Item 
                 label="Hạn thanh toán" 
                 name="dueDate" 
@@ -566,105 +594,176 @@ export default function InvoiceListView() {
             </Col>
           </Row>
 
-          <Divider orientation="left" style={{ margin: '12px 0', fontSize: 14 }}>
+          <Divider orientation="left" style={{ margin: '8px 0 12px', fontSize: 14 }}>
             Chi tiết các khoản cước / dịch vụ
           </Divider>
+
+          <div
+            style={{
+              backgroundColor: '#fafafa',
+              border: '1px solid #f0f0f0',
+              borderRadius: 6,
+              padding: '8px 10px',
+              marginBottom: 10,
+              fontWeight: 600,
+              fontSize: 12,
+              color: '#595959'
+            }}
+          >
+            <Row gutter={8} align="middle">
+              <Col span={11}>Dịch vụ đang kinh doanh *</Col>
+              <Col span={3} style={{ textAlign: 'center' }}>Số lượng *</Col>
+              <Col span={5} style={{ textAlign: 'right' }}>Đơn giá (VNĐ) *</Col>
+              <Col span={4} style={{ textAlign: 'right' }}>Thành tiền</Col>
+              <Col span={1}></Col>
+            </Row>
+          </div>
 
           <Form.List name="items">
             {(fields, { add, remove }) => (
               <>
-                {fields.map(({ key, name, ...restField }, idx) => (
-                  <Row gutter={12} key={key} align="middle" style={{ marginBottom: 12 }}>
-                    <Col span={6}>
-                      <Select
-                        placeholder="Chọn dịch vụ"
-                        onChange={(val) => handleServiceSelect(val, idx)}
-                        allowClear
-                      >
-                        {services.map(s => (
-                          <Option key={s.id} value={s.id}>{s.name}</Option>
-                        ))}
-                      </Select>
-                    </Col>
-                    <Col span={8}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'description']}
-                        rules={[{ required: true, message: 'Nhập mô tả món hàng!' }]}
-                        style={{ margin: 0 }}
-                      >
-                        <Input placeholder="Mô tả khoản cước" />
-                      </Form.Item>
-                    </Col>
-                    <Col span={3}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'quantity']}
-                        rules={[{ required: true, message: 'Nhập SL!' }]}
-                        style={{ margin: 0 }}
-                      >
-                        <InputNumber min={1} style={{ width: '100%' }} placeholder="SL" />
-                      </Form.Item>
-                    </Col>
-                    <Col span={5}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'unitPrice']}
-                        rules={[{ required: true, message: 'Nhập đơn giá!' }]}
-                        style={{ margin: 0 }}
-                      >
-                        <InputNumber 
-                          min={0} 
-                          style={{ width: '100%' }} 
-                          formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                          parser={(v) => (v ? v.replace(/\$\s?|(,*)/g, '') : '') as any}
-                          placeholder="Đơn giá" 
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col span={2} style={{ textAlign: 'center' }}>
-                      {fields.length > 1 && (
-                        <Button type="text" danger onClick={() => remove(name)} icon={<DeleteOutlined />} />
-                      )}
-                    </Col>
-                  </Row>
-                ))}
-                <Button type="dashed" onClick={() => add({ quantity: 1, unitPrice: 0 })} block icon={<PlusOutlined />}>
-                  Thêm dòng dịch vụ
-                </Button>
+                {fields.map(({ key, name, ...restField }, idx) => {
+                  const otherSelectedIds = new Set(
+                    watchedItems
+                      .filter((_, i) => i !== name)
+                      .map((it: any) => (it?.serviceId != null ? String(it.serviceId) : ''))
+                      .filter(Boolean)
+                  );
+                  const availableServices = services.filter(
+                    s => !otherSelectedIds.has(String(s.id))
+                  );
+                  const currentRow = watchedItems[name] || {};
+                  const lineTotal = (Number(currentRow.quantity) || 0) * (Number(currentRow.unitPrice) || 0);
+
+                  return (
+                    <Row gutter={8} key={key} align="middle" style={{ marginBottom: 10, padding: '0 10px' }}>
+                      <Col span={11}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'serviceId']}
+                          rules={[{ required: true, message: 'Vui lòng chọn dịch vụ!' }]}
+                          style={{ margin: 0 }}
+                        >
+                          <Select
+                            showSearch
+                            placeholder="Chọn gói dịch vụ..."
+                            onChange={(val) => handleServiceSelect(val, idx)}
+                            allowClear
+                            filterOption={(input, option) =>
+                              (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
+                            }
+                          >
+                            {availableServices.map(s => (
+                              <Option key={s.id} value={s.id}>
+                                {`${s.name} (${formatCurrency(s.price)})`}
+                              </Option>
+                            ))}
+                          </Select>
+                        </Form.Item>
+                      </Col>
+                      <Col span={3}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'quantity']}
+                          rules={[{ required: true, message: 'Nhập SL!' }]}
+                          style={{ margin: 0 }}
+                        >
+                          <InputNumber min={1} style={{ width: '100%' }} placeholder="SL" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={5}>
+                        <Form.Item
+                          {...restField}
+                          name={[name, 'unitPrice']}
+                          rules={[{ required: true, message: 'Nhập giá!' }]}
+                          style={{ margin: 0 }}
+                        >
+                          <InputNumber 
+                            min={0} 
+                            style={{ width: '100%' }} 
+                            formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                            parser={(v) => (v ? Number(v.replace(/[^\d]/g, '')) : 0) as any}
+                            placeholder="Đơn giá" 
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col span={4} style={{ textAlign: 'right', fontWeight: 600, color: '#262626', fontSize: 13 }}>
+                        {formatCurrency(lineTotal)}
+                      </Col>
+                      <Col span={1} style={{ textAlign: 'center' }}>
+                        {fields.length > 1 && (
+                          <Button
+                            type="text"
+                            size="small"
+                            danger
+                            onClick={() => {
+                              remove(name);
+                              setTimeout(recalcAmounts, 0);
+                            }}
+                            icon={<DeleteOutlined />}
+                          />
+                        )}
+                      </Col>
+                    </Row>
+                  );
+                })}
+                <Tooltip
+                  title={
+                    services.length > 0 && fields.length >= services.length
+                      ? 'Đã chọn hết toàn bộ dịch vụ đang kinh doanh'
+                      : undefined
+                  }
+                >
+                  <Button
+                    type="dashed"
+                    disabled={services.length > 0 && fields.length >= services.length}
+                    onClick={() => add({ serviceId: undefined, quantity: 1, unitPrice: 0 })}
+                    block
+                    icon={<PlusOutlined />}
+                    style={{ marginTop: 4 }}
+                  >
+                    Thêm dòng dịch vụ
+                  </Button>
+                </Tooltip>
               </>
             )}
           </Form.List>
 
-          <Row gutter={16} style={{ marginTop: 16 }}>
-            <Col span={14}>
+          <Row gutter={16} style={{ marginTop: 18 }}>
+            <Col span={13}>
               <Form.Item label="Ghi chú hóa đơn" name="notes">
-                <TextArea rows={3} placeholder="Điều khoản thanh toán, số tài khoản ngân hàng thụ hưởng..." />
+                <TextArea rows={4} placeholder="Điều khoản thanh toán, số tài khoản ngân hàng thụ hưởng..." />
               </Form.Item>
             </Col>
-            <Col span={10}>
-              <div style={{ backgroundColor: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8, padding: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+            <Col span={11}>
+              <div style={{ backgroundColor: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                   <span>Tiền hàng:</span>
                   <strong>{formatCurrency(calcSubtotal)}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
                   <span>Chiết khấu (VNĐ):</span>
                   <Form.Item name="discount" noStyle>
-                    <InputNumber min={0} size="small" style={{ width: 120 }} />
+                    <InputNumber
+                      min={0}
+                      size="small"
+                      style={{ width: 130 }}
+                      formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                      parser={(v) => (v ? Number(v.replace(/[^\d]/g, '')) : 0) as any}
+                    />
                   </Form.Item>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
                   <span>Thuế VAT (%):</span>
                   <Form.Item name="taxRate" noStyle>
-                    <InputNumber min={0} max={100} size="small" style={{ width: 80 }} />
+                    <InputNumber min={0} max={100} size="small" style={{ width: 130 }} />
                   </Form.Item>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span>Tiền thuế:</span>
                   <span>{formatCurrency(calcTaxAmount)}</span>
                 </div>
-                <Divider style={{ margin: '8px 0' }} />
+                <Divider style={{ margin: '10px 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
                   <span style={{ fontWeight: 600 }}>Tổng thanh toán:</span>
                   <strong style={{ color: '#f5222d' }}>{formatCurrency(calcTotalAmount)}</strong>

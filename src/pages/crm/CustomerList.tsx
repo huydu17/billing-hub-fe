@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Breadcrumb, 
   Input, 
@@ -66,12 +67,18 @@ const formatDate = (iso?: string): string => {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function CustomerListView() {
+  const [searchParams] = useSearchParams();
   const [form] = Form.useForm();
 
   // Filters
-  const [searchQuery, setSearchQuery]   = useState('');
+  const [searchQuery, setSearchQuery]   = useState(() => searchParams.get('search') || '');
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterType, setFilterType]     = useState<string>('');
+
+  useEffect(() => {
+    const q = searchParams.get('search');
+    if (q !== null) setSearchQuery(q);
+  }, [searchParams]);
 
   // Data
   const [customers, setCustomers] = useState<ICustomer[]>([]);

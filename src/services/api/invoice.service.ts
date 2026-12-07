@@ -59,6 +59,7 @@ function mapInvoice(raw: any): IInvoice {
           id: String(item.id || ''),
           serviceId: item.serviceId ? Number(item.serviceId) : undefined,
           serviceName: item.serviceName || '',
+          serviceDescription: item.serviceDescription || '',
           description: item.description || '',
           quantity: Number(item.quantity) || 1,
           unitPrice: Number(item.unitPrice) || 0,

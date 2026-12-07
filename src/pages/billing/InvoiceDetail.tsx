@@ -17,7 +17,7 @@ import {
   DownloadOutlined, 
   CheckCircleOutlined
 } from '@ant-design/icons';
-import { InvoiceStatus, PaymentMethod } from '@/constants/status.constants';
+import { InvoiceStatus, PaymentMethod, PaymentStatus } from '@/constants/status.constants';
 import invoiceService from '@/services/api/invoice.service';
 import paymentService from '@/services/api/payment.service';
 import settingService, { type SystemSettingsData } from '@/services/api/setting.service';
@@ -28,6 +28,7 @@ export default function InvoiceDetailView() {
   const navigate = useNavigate();
 
   const [invoice, setInvoice] = useState<IInvoice | null>(null);
+  const [paidAmount, setPaidAmount] = useState<number>(0);
   const [companySettings, setCompanySettings] = useState<SystemSettingsData | null>(null);
   const [loading, setLoading] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -42,8 +43,15 @@ export default function InvoiceDetailView() {
     if (!id) return;
     setLoading(true);
     try {
-      const data = await invoiceService.getInvoiceById(id);
+      const [data, invPayments] = await Promise.all([
+        invoiceService.getInvoiceById(id),
+        paymentService.getPaymentsByInvoice(id).catch(() => [])
+      ]);
       setInvoice(data);
+      const confirmedTotal = invPayments
+        .filter(p => p.status === PaymentStatus.CONFIRMED)
+        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      setPaidAmount(confirmedTotal);
     } catch (err: any) {
       message.error(err.message || 'Không thể tải chi tiết hóa đơn');
     } finally {
@@ -68,7 +76,11 @@ export default function InvoiceDetailView() {
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '-';
     try {
-      return new Date(dateStr).toLocaleDateString('vi-VN');
+      const d = new Date(dateStr);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
     } catch {
       return dateStr;
     }
@@ -149,7 +161,8 @@ export default function InvoiceDetailView() {
             <Button 
               type="primary" 
               onClick={() => {
-                setPaymentAmount(invoice.totalAmount);
+                const remaining = Math.max(0, invoice.totalAmount - paidAmount);
+                setPaymentAmount(remaining);
                 setIsPaymentModalOpen(true);
               }}
               icon={<CheckCircleOutlined />}
@@ -243,8 +256,8 @@ export default function InvoiceDetailView() {
         )}
         
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', zIndex: 1 }}>
-          <div className="header-left">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
+          <div className="invoice-header-left">
             <h2 style={{ color: '#1890ff', fontWeight: 800, marginBottom: 8, letterSpacing: 1 }}>BILLING HUB</h2>
             <div style={{ fontSize: 13, lineHeight: 1.6, color: '#595959' }}>
               <strong>{companySettings?.companyName || 'TỔNG CÔNG TY DỊCH VỤ VIỄN THÔNG & ĐIỆN TOÁN'}</strong><br />
@@ -253,7 +266,7 @@ export default function InvoiceDetailView() {
               Mã số thuế: {companySettings?.taxCode || '0101234567'}
             </div>
           </div>
-          <div className="header-right" style={{ textAlign: 'right' }}>
+          <div className="invoice-header-right" style={{ textAlign: 'right' }}>
             <h1 style={{ fontSize: 22, fontWeight: 700, color: '#262626', marginBottom: 12 }}>HÓA ĐƠN CƯỚC PHÍ DỊCH VỤ</h1>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
               <div>
@@ -262,11 +275,11 @@ export default function InvoiceDetailView() {
               </div>
               <div>
                 <span style={{ color: '#8c8c8c' }}>Kỳ cước: </span>
-                <strong>{invoice.billingPeriod}</strong>
+                <strong style={{ color: '#262626' }}>{invoice.billingPeriod}</strong>
               </div>
               <div>
                 <span style={{ color: '#8c8c8c' }}>Ngày phát hành: </span>
-                <span>{formatDate(invoice.issueDate)}</span>
+                <strong style={{ color: '#262626' }}>{formatDate(invoice.issueDate)}</strong>
               </div>
               <div>
                 <span style={{ color: '#8c8c8c' }}>Hạn thanh toán: </span>
@@ -307,7 +320,7 @@ export default function InvoiceDetailView() {
             <thead>
               <tr style={{ backgroundColor: '#f0f5ff' }}>
                 <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '5%' }}>STT</th>
-                <th style={{ padding: '10px 8px', textAlign: 'left', borderBottom: '2px solid #1890ff', width: '45%' }}>Nội dung cước / Dịch vụ</th>
+                <th style={{ padding: '10px 8px', textAlign: 'left', borderBottom: '2px solid #1890ff', width: '45%' }}>Tên dịch vụ</th>
                 <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '10%' }}>Số lượng</th>
                 <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '20%' }}>Đơn giá (VNĐ)</th>
                 <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '20%' }}>Thành tiền (VNĐ)</th>
@@ -319,8 +332,10 @@ export default function InvoiceDetailView() {
                   <tr key={item.id || index}>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'center', color: '#595959' }}>{index + 1}</td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', color: '#262626' }}>
-                      <strong>{item.description}</strong>
-                      {item.serviceName && <div style={{ fontSize: 12, color: '#8c8c8c' }}>Gói: {item.serviceName}</div>}
+                      <strong>{item.serviceName || item.description}</strong>
+                      {item.serviceDescription && (
+                        <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 2 }}>{item.serviceDescription}</div>
+                      )}
                     </td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'center' }}>{item.quantity}</td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
@@ -356,16 +371,30 @@ export default function InvoiceDetailView() {
             <span style={{ fontWeight: 700, fontSize: 15, color: '#262626' }}>Tổng thanh toán:</span>
             <strong style={{ fontSize: 18, color: '#f5222d' }}>{formatCurrency(invoice.totalAmount)}</strong>
           </div>
+          {paidAmount > 0 && (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', color: '#52c41a', fontSize: 13 }}>
+                <span>Đã thanh toán:</span>
+                <strong>-{formatCurrency(paidAmount)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', color: '#262626', fontSize: 14 }}>
+                <span style={{ fontWeight: 600 }}>Còn lại phải thu:</span>
+                <strong style={{ color: '#fa541c' }}>{formatCurrency(Math.max(0, invoice.totalAmount - paidAmount))}</strong>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Footer / Ghi chú */}
-        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 16, fontSize: 13, color: '#8c8c8c', position: 'relative', zIndex: 1 }}>
+        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 16, fontSize: 13, color: '#595959', position: 'relative', zIndex: 1 }}>
           {invoice.notes && (
             <p style={{ marginBottom: 4, color: '#262626' }}><strong>Ghi chú:</strong> {invoice.notes}</p>
           )}
-          <p style={{ marginBottom: 4 }}>Vui lòng hoàn tất thanh toán trước ngày <strong>{formatDate(invoice.dueDate)}</strong> để đảm bảo dịch vụ không bị gián đoạn.</p>
+          <p style={{ marginBottom: 4 }}>
+            Vui lòng hoàn tất thanh toán trước ngày <strong style={{ color: '#262626' }}>{formatDate(invoice.dueDate)}</strong> để đảm bảo dịch vụ không bị gián đoạn.
+          </p>
           <p style={{ margin: 0 }}>
-            Thông tin thụ hưởng: <strong>{companySettings?.bankInfo || (companySettings?.bankAccount ? `${companySettings.bankAccount} - ${companySettings.bankName}` : '0123456789 - Ngân hàng TMCP Ngoại Thương Việt Nam (Vietcombank)')}</strong>
+            Thông tin thụ hưởng: <strong style={{ color: '#262626' }}>{companySettings?.bankInfo || (companySettings?.bankAccount ? `${companySettings.bankAccount} - ${companySettings.bankName}` : '0123456789 - Ngân hàng TMCP Ngoại Thương Việt Nam (Vietcombank)')}</strong>
           </p>
         </div>
       </div>
@@ -411,8 +440,19 @@ export default function InvoiceDetailView() {
         ]}
       >
         <div style={{ marginBottom: 16 }}>
-          <p style={{ margin: '0 0 8px 0' }}>Khách hàng: <strong>{invoice.customerName}</strong></p>
-          <p style={{ margin: 0 }}>Tổng hóa đơn: <strong style={{ color: '#f5222d', fontSize: 16 }}>{formatCurrency(invoice.totalAmount)}</strong></p>
+          <p style={{ margin: '0 0 6px 0' }}>Khách hàng: <strong>{invoice.customerName}</strong></p>
+          <p style={{ margin: '0 0 4px 0' }}>Tổng hóa đơn: <strong>{formatCurrency(invoice.totalAmount)}</strong></p>
+          {paidAmount > 0 && (
+            <p style={{ margin: '0 0 4px 0', color: '#52c41a' }}>
+              Đã thanh toán trước đó: <strong>{formatCurrency(paidAmount)}</strong>
+            </p>
+          )}
+          <p style={{ margin: 0 }}>
+            Số tiền còn nợ:{' '}
+            <strong style={{ color: '#f5222d', fontSize: 16 }}>
+              {formatCurrency(Math.max(0, invoice.totalAmount - paidAmount))}
+            </strong>
+          </p>
         </div>
 
         <div style={{ marginBottom: 12 }}>

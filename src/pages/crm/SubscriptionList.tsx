@@ -1,27 +1,30 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { 
-  Breadcrumb, 
-  Input, 
-  Select, 
-  Button, 
-  Card, 
-  Table, 
-  Tag, 
-  Space, 
-  Tooltip, 
-  Modal, 
-  Form, 
-  Steps, 
-  InputNumber, 
-  Radio, 
+import {
+  Breadcrumb,
+  Input,
+  Select,
+  Button,
+  Card,
+  Table,
+  Tag,
+  Space,
+  Tooltip,
+  Modal,
+  Form,
+  Steps,
+  InputNumber,
+  Radio,
+  Row,
+  Col,
+  Descriptions,
   message,
   Spin
 } from 'antd';
-import { 
-  SearchOutlined, 
-  PlusOutlined, 
-  EyeOutlined, 
-  DeleteOutlined, 
+import {
+  SearchOutlined,
+  PlusOutlined,
+  EyeOutlined,
+  DeleteOutlined,
   ExclamationCircleOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
@@ -29,16 +32,24 @@ import ExcelExportButton from '@/components/common/ExcelExportButton';
 import subscriptionService from '@/services/api/subscription.service';
 import customerService from '@/services/api/customer.service';
 import catalogService from '@/services/api/catalog.service';
-import type { ISubscription, SubscriptionCreatePayload } from '@/types/subscription.types';
+import type { ISubscription, ISubscriptionItem, SubscriptionCreatePayload } from '@/types/subscription.types';
 import type { ICustomer } from '@/types/customer.types';
 import type { IService } from '@/types/service.types';
-import { SubscriptionStatus, BillingCycle } from '@/constants/status.constants';
+import { CustomerStatus, SubscriptionStatus, BillingCycle } from '@/constants/status.constants';
 
 const { Option } = Select;
 
+interface DraftItemRow {
+  serviceId?: number | string;
+  quantity?: number;
+  unitPrice?: number;
+}
+
 export default function SubscriptionListView() {
   const [form] = Form.useForm();
-  
+  const watchedItems: DraftItemRow[] = Form.useWatch('items', form) || [];
+  const watchedStartDate: string | undefined = Form.useWatch('startDate', form);
+
   // --- STATE: Filters & Data ---
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('');
@@ -55,15 +66,12 @@ export default function SubscriptionListView() {
   const [isViewMode, setIsViewMode] = useState(false);
   const [viewingRecord, setViewingRecord] = useState<ISubscription | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
-
-  // For real-time updates inside wizard
-  const [contractedPrice, setContractedPrice] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [totalPreview, setTotalPreview] = useState(0);
 
   // --- HELPERS ---
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
-  };
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '-';
@@ -72,6 +80,12 @@ export default function SubscriptionListView() {
     } catch {
       return dateStr;
     }
+  };
+
+  const getCycleLabel = (cycle: BillingCycle) => {
+    if (cycle === BillingCycle.MONTHLY) return 'Hàng tháng';
+    if (cycle === BillingCycle.QUARTERLY) return 'Hàng quý';
+    return 'Hàng năm';
   };
 
   const getStatusColor = (status: SubscriptionStatus) => {
@@ -109,44 +123,55 @@ export default function SubscriptionListView() {
     fetchSubscriptions();
   }, [fetchSubscriptions]);
 
-  // Load Customers & Services when opening Modal
   const loadDropdownOptions = async () => {
     setLoadingDropdowns(true);
     try {
       const [custRes, srvRes] = await Promise.all([
         customerService.getCustomers(0, 500),
-        catalogService.getServices(0, 500),
+        catalogService.getServices(0, 500, undefined, true),
       ]);
-      setCustomers(custRes.content);
+      // Ẩn khách hàng đang bị tạm ngưng (SUSPENDED) do nợ quá hạn; giữ LEAD/ACTIVE/CHURNED (hỗ trợ Win-back)
+      setCustomers(custRes.content.filter(c => c.status !== CustomerStatus.SUSPENDED));
       setServices(srvRes.content);
-    } catch (err: any) {
+    } catch {
       message.error('Không thể tải danh sách khách hàng và dịch vụ');
     } finally {
       setLoadingDropdowns(false);
     }
   };
 
+  const recalcTotal = () => {
+    const items: DraftItemRow[] = form.getFieldValue('items') || [];
+    const total = items.reduce((sum, item) => {
+      const qty = Number(item?.quantity) || 0;
+      const price = Number(item?.unitPrice) || 0;
+      return sum + qty * price;
+    }, 0);
+    setTotalPreview(total);
+  };
+
   // --- COMPUTED: Filtered Data ---
   const filteredSubscriptions = useMemo(() => {
     return subscriptions.filter(sub => {
       const query = searchQuery.toLowerCase().trim();
-      const matchSearch = !query || 
-        (sub.customerName?.toLowerCase().includes(query) ?? false) || 
-        (sub.serviceName?.toLowerCase().includes(query) ?? false);
-        
+      const matchCustomer = sub.customerName?.toLowerCase().includes(query) ?? false;
+      const matchService =
+        (sub.serviceName?.toLowerCase().includes(query) ?? false) ||
+        sub.items.some(it => it.serviceName.toLowerCase().includes(query));
+      const matchSearch = !query || matchCustomer || matchService;
       const matchStatus = !filterStatus || sub.status === filterStatus;
-      
       return matchSearch && matchStatus;
     });
   }, [subscriptions, searchQuery, filterStatus]);
 
-  // Excel export data
   const excelData = useMemo(() => {
     return filteredSubscriptions.map(s => ({
       'Khách hàng': s.customerName,
-      'Dịch vụ': s.serviceName,
-      'Chu kỳ': s.cycle === BillingCycle.MONTHLY ? 'Hàng tháng' : (s.cycle === BillingCycle.QUARTERLY ? 'Hàng quý' : 'Hàng năm'),
-      'Giá thỏa thuận': s.contractedPrice,
+      'Dịch vụ (Gói x SL)': s.items.length > 0
+        ? s.items.map(it => `${it.serviceName} (x${it.quantity})`).join('; ')
+        : s.serviceName,
+      'Chu kỳ': getCycleLabel(s.cycle),
+      'Tổng cước/kỳ': s.contractedPrice,
       'Ngày bắt đầu': s.startDate,
       'Chốt cước tiếp theo': s.nextBillDate,
       'Trạng thái': getStatusLabel(s.status),
@@ -158,19 +183,18 @@ export default function SubscriptionListView() {
     setIsViewMode(false);
     setViewingRecord(null);
     setCurrentStep(0);
-    setContractedPrice(0);
+    setTotalPreview(0);
     form.resetFields();
-    
-    // Default today date format YYYY-MM-DD
+
     const today = new Date().toISOString().split('T')[0];
     form.setFieldsValue({
       customerId: undefined,
-      serviceId: undefined,
-      contractedPrice: 0,
       cycle: BillingCycle.MONTHLY,
       startDate: today,
+      endDate: undefined,
+      items: [{ serviceId: undefined, quantity: 1, unitPrice: 0 }],
     });
-    
+
     setIsModalVisible(true);
     loadDropdownOptions();
   };
@@ -178,14 +202,6 @@ export default function SubscriptionListView() {
   const handleView = (record: ISubscription) => {
     setIsViewMode(true);
     setViewingRecord(record);
-    form.setFieldsValue({
-      customerId: record.customerId,
-      serviceId: record.serviceId,
-      contractedPrice: record.contractedPrice,
-      cycle: record.cycle,
-      startDate: record.startDate,
-    });
-    setContractedPrice(record.contractedPrice);
     setIsModalVisible(true);
   };
 
@@ -195,48 +211,66 @@ export default function SubscriptionListView() {
     setViewingRecord(null);
   };
 
-  const handleSelectService = (serviceId: string) => {
+  const handleSelectItemService = (serviceId: string | number, index: number) => {
     const selected = services.find(s => String(s.id) === String(serviceId));
     if (selected) {
-      const price = Number(selected.price) || 0;
-      setContractedPrice(price);
-      form.setFieldsValue({ contractedPrice: price });
+      const items: DraftItemRow[] = [...(form.getFieldValue('items') || [])];
+      items[index] = {
+        ...items[index],
+        serviceId: selected.id,
+        quantity: items[index]?.quantity || 1,
+        unitPrice: Number(selected.price) || 0,
+      };
+      form.setFieldsValue({ items });
+      recalcTotal();
     }
   };
 
-  const nextStep = () => {
-    let fieldsToValidate: string[] = [];
-    if (currentStep === 0) fieldsToValidate = ['customerId'];
-    if (currentStep === 1) fieldsToValidate = ['serviceId'];
-    if (currentStep === 2) fieldsToValidate = ['contractedPrice', 'cycle'];
-
-    form.validateFields(fieldsToValidate).then(() => {
-      if (currentStep < 3) {
-        setCurrentStep(prev => prev + 1);
+  const nextStep = async () => {
+    try {
+      if (currentStep === 0) {
+        await form.validateFields(['customerId', 'cycle', 'startDate']);
+      } else if (currentStep === 1) {
+        await form.validateFields();
+        const items: DraftItemRow[] = form.getFieldValue('items') || [];
+        if (items.length === 0) {
+          message.warning('Vui lòng thêm ít nhất 1 dịch vụ!');
+          return;
+        }
+        recalcTotal();
       }
-    }).catch(() => {
-      // Form validation failed - Ant Design highlights invalid fields automatically
-    });
+      setCurrentStep(prev => Math.min(prev + 1, 2));
+    } catch {
+      // Validation errors highlighted by Ant Design
+    }
   };
 
   const prevStep = () => {
-    if (currentStep > 0) {
-      setCurrentStep(prev => prev - 1);
-    }
+    setCurrentStep(prev => Math.max(prev - 1, 0));
   };
 
   const handleSave = async () => {
     try {
       await form.validateFields();
       const values = form.getFieldsValue(true);
-      setSubmitting(true);
+      const rawItems: DraftItemRow[] = values.items || [];
 
+      if (rawItems.length === 0) {
+        message.error('Thuê bao phải có ít nhất 1 dịch vụ!');
+        return;
+      }
+
+      setSubmitting(true);
       const payload: SubscriptionCreatePayload = {
         customerId: Number(values.customerId),
-        serviceId: Number(values.serviceId),
         billingCycle: values.cycle as BillingCycle,
-        contractedPrice: Number(values.contractedPrice ?? contractedPrice),
         startDate: values.startDate || new Date().toISOString().split('T')[0],
+        endDate: values.endDate || undefined,
+        items: rawItems.map(it => ({
+          serviceId: Number(it.serviceId),
+          quantity: Number(it.quantity) || 1,
+          unitPrice: Number(it.unitPrice) || 0,
+        })),
       };
 
       await subscriptionService.createSubscription(payload);
@@ -244,7 +278,7 @@ export default function SubscriptionListView() {
       closeModal();
       fetchSubscriptions();
     } catch (err: any) {
-      message.error(err.message || 'Đăng ký thuê bao thất bại');
+      message.error(err.response?.data?.message || err.message || 'Đăng ký thuê bao thất bại');
     } finally {
       setSubmitting(false);
     }
@@ -254,7 +288,7 @@ export default function SubscriptionListView() {
     Modal.confirm({
       title: 'Xác nhận hủy thuê bao',
       icon: <ExclamationCircleOutlined style={{ color: '#ff4d4f' }} />,
-      content: `Bạn có chắc chắn muốn hủy gói thuê bao "${record.serviceName}" của khách hàng "${record.customerName}"? Thao tác này sẽ ngừng phát sinh cước trong các kỳ tiếp theo.`,
+      content: `Bạn có chắc chắn muốn hủy hợp đồng thuê bao của khách hàng "${record.customerName}"? Thao tác này sẽ ngừng phát sinh cước trong các kỳ tiếp theo.`,
       okText: 'Hủy thuê bao',
       okType: 'danger',
       cancelText: 'Đóng',
@@ -265,7 +299,7 @@ export default function SubscriptionListView() {
           message.success('Đã hủy gói thuê bao thành công!');
           fetchSubscriptions();
         } catch (err: any) {
-          message.error(err.message || 'Không thể hủy thuê bao');
+          message.error(err.response?.data?.message || err.message || 'Không thể hủy thuê bao');
         }
       },
     });
@@ -273,25 +307,53 @@ export default function SubscriptionListView() {
 
   // --- TABLE COLUMNS ---
   const columns = [
-    { 
-      title: 'Khách hàng', 
-      dataIndex: 'customerName', 
-      key: 'customer', 
-      width: '25%',
+    {
+      title: 'Khách hàng',
+      dataIndex: 'customerName',
+      key: 'customer',
+      width: '22%',
       render: (text: string) => <span style={{ fontWeight: 600, color: '#1890ff' }}>{text}</span>
     },
-    { 
-      title: 'Dịch vụ', 
-      dataIndex: 'serviceName', 
-      key: 'service', 
-      width: '20%',
-      render: (text: string) => <span style={{ fontWeight: 500, color: '#262626' }}>{text}</span>
+    {
+      title: 'Dịch vụ trong hợp đồng',
+      key: 'services',
+      width: '26%',
+      render: (_: any, record: ISubscription) => {
+        const items = record.items || [];
+        if (items.length === 0) {
+          return <span style={{ fontWeight: 500 }}>{record.serviceName}</span>;
+        }
+        const first = items[0];
+        const extraCount = items.length - 1;
+        const tooltipContent = (
+          <div>
+            {items.map((it, idx) => (
+              <div key={idx}>
+                • {it.serviceName} × {it.quantity} ({formatCurrency(it.amount)})
+              </div>
+            ))}
+          </div>
+        );
+        return (
+          <Tooltip title={items.length > 1 ? tooltipContent : undefined}>
+            <div>
+              <span style={{ fontWeight: 500, color: '#262626' }}>{first.serviceName}</span>
+              {first.quantity > 1 && (
+                <Tag color="cyan" style={{ marginLeft: 6 }}>×{first.quantity}</Tag>
+              )}
+              {extraCount > 0 && (
+                <Tag color="geekblue" style={{ marginLeft: 6 }}>+{extraCount} dịch vụ khác</Tag>
+              )}
+            </div>
+          </Tooltip>
+        );
+      }
     },
-    { 
-      title: 'Chu kỳ cước', 
-      dataIndex: 'cycle', 
-      key: 'cycle', 
-      width: '12%', 
+    {
+      title: 'Chu kỳ cước',
+      dataIndex: 'cycle',
+      key: 'cycle',
+      width: '11%',
       align: 'center' as const,
       render: (cycle: BillingCycle) => {
         if (cycle === BillingCycle.MONTHLY) return <Tag color="blue">Hàng tháng</Tag>;
@@ -299,35 +361,35 @@ export default function SubscriptionListView() {
         return <Tag color="magenta">Hàng năm</Tag>;
       }
     },
-    { 
-      title: 'Giá thỏa thuận', 
-      dataIndex: 'contractedPrice', 
-      key: 'price', 
-      width: '15%', 
+    {
+      title: 'Tổng cước / kỳ',
+      dataIndex: 'contractedPrice',
+      key: 'price',
+      width: '13%',
       align: 'right' as const,
       render: (val: number) => (
         <span style={{ fontWeight: 600, color: '#f5222d' }}>{formatCurrency(val)}</span>
       )
     },
-    { 
-      title: 'Bắt đầu', 
-      dataIndex: 'startDate', 
-      key: 'startDate', 
-      width: '10%',
+    {
+      title: 'Bắt đầu',
+      dataIndex: 'startDate',
+      key: 'startDate',
+      width: '9%',
       render: (d: string) => formatDate(d)
     },
-    { 
-      title: 'Chốt cước tiếp', 
-      dataIndex: 'nextBillDate', 
-      key: 'nextBillDate', 
-      width: '10%',
+    {
+      title: 'Chốt cước tiếp',
+      dataIndex: 'nextBillDate',
+      key: 'nextBillDate',
+      width: '9%',
       render: (d: string) => formatDate(d)
     },
-    { 
-      title: 'Trạng thái', 
-      dataIndex: 'status', 
-      key: 'status', 
-      width: '10%', 
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      width: '10%',
       align: 'center' as const,
       render: (status: SubscriptionStatus) => (
         <Tag color={getStatusColor(status)}>
@@ -335,22 +397,22 @@ export default function SubscriptionListView() {
         </Tag>
       )
     },
-    { 
-      title: 'Thao tác', 
-      key: 'actions', 
-      width: '8%', 
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: '8%',
       align: 'center' as const,
       render: (_: any, record: ISubscription) => (
         <Space size="small">
-          <Tooltip title="Xem chi tiết">
+          <Tooltip title="Xem chi tiết hợp đồng">
             <Button type="text" size="small" onClick={() => handleView(record)} style={{ color: '#1890ff' }}>
               <EyeOutlined />
             </Button>
           </Tooltip>
           <Tooltip title={record.status !== SubscriptionStatus.CANCELLED ? 'Hủy thuê bao' : 'Thuê bao này đã bị hủy'}>
-            <Button 
-              type="text" 
-              size="small" 
+            <Button
+              type="text"
+              size="small"
               disabled={record.status === SubscriptionStatus.CANCELLED}
               onClick={() => confirmCancel(record)}
               style={{ color: record.status !== SubscriptionStatus.CANCELLED ? '#f5222d' : undefined }}
@@ -363,12 +425,34 @@ export default function SubscriptionListView() {
     }
   ];
 
-  const wizardItems = [
-    { title: 'Khách hàng' },
-    { title: 'Dịch vụ' },
-    { title: 'Cước phí' },
-    { title: 'Thời gian' }
+  const wizardSteps = [
+    { title: 'Khách hàng & Chu kỳ' },
+    { title: 'Dịch vụ & Số lượng' },
+    { title: 'Xác nhận' }
   ];
+
+  const detailItemColumns = [
+    { title: 'Dịch vụ', dataIndex: 'serviceName', key: 'serviceName', render: (v: string) => <strong>{v}</strong> },
+    { title: 'SL', dataIndex: 'quantity', key: 'quantity', align: 'center' as const, width: 65 },
+    { title: 'Đơn giá', dataIndex: 'unitPrice', key: 'unitPrice', align: 'right' as const, render: (v: number) => formatCurrency(v) },
+    { title: 'Thành tiền', dataIndex: 'amount', key: 'amount', align: 'right' as const, render: (v: number) => <strong style={{ color: '#f5222d' }}>{formatCurrency(v)}</strong> },
+  ];
+
+  // Build summary rows for Step 3 confirmation
+  const draftAllValues = form.getFieldsValue(true);
+  const draftItems: ISubscriptionItem[] = (draftAllValues.items || []).map((it: DraftItemRow, idx: number) => {
+    const svc = services.find(s => String(s.id) === String(it?.serviceId));
+    const qty = Number(it?.quantity) || 1;
+    const unitPrice = Number(it?.unitPrice) || 0;
+    return {
+      id: String(idx),
+      serviceId: Number(it?.serviceId) || 0,
+      serviceName: svc?.name || 'Chưa chọn',
+      quantity: qty,
+      unitPrice,
+      amount: qty * unitPrice,
+    };
+  });
 
   return (
     <div className="page-container">
@@ -382,7 +466,7 @@ export default function SubscriptionListView() {
       {/* Page Header Area */}
       <div className="page-header">
         <h2 className="page-title">Quản lý Hợp đồng & Thuê bao Dịch vụ</h2>
-        
+
         <div className="filter-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Input
             value={searchQuery}
@@ -407,14 +491,14 @@ export default function SubscriptionListView() {
           </Select>
 
           <Button icon={<ReloadOutlined />} onClick={fetchSubscriptions}>Làm mới</Button>
-          <ExcelExportButton 
-            data={excelData} 
-            filename="Danh_sach_thue_bao" 
+          <ExcelExportButton
+            data={excelData}
+            filename="Danh_sach_thue_bao"
             sheetName="Thuê bao"
-            columnWidths={[{ wch: 30 }, { wch: 25 }, { wch: 15 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 15 }]}
+            columnWidths={[{ wch: 28 }, { wch: 36 }, { wch: 15 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 15 }]}
           />
           <Button type="primary" onClick={showModal} icon={<PlusOutlined />}>
-            Đăng ký dịch vụ
+            Đăng ký thuê bao
           </Button>
         </div>
       </div>
@@ -427,33 +511,32 @@ export default function SubscriptionListView() {
           rowKey={(record) => record.id || Math.random().toString()}
           loading={loading}
           pagination={{ pageSize: 10 }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1050 }}
         />
       </Card>
 
-      {/* Modal Đăng ký Thuê bao */}
+      {/* Modal Đăng ký / Xem chi tiết Thuê bao */}
       <Modal
         open={isModalVisible}
-        title={isViewMode ? 'Chi tiết Thuê bao dịch vụ' : 'Đăng ký Thuê bao mới'}
-        width={680}
+        title={isViewMode ? `Chi tiết Hợp đồng Thuê bao #${viewingRecord?.id || ''}` : 'Đăng ký Hợp đồng Thuê bao mới'}
+        width={760}
         centered
         onCancel={closeModal}
         footer={
           <div style={{ textAlign: 'right', paddingTop: 10 }}>
             {isViewMode ? (
-              <Button onClick={closeModal}>Đóng</Button>
+              <Button type="primary" onClick={closeModal}>Đóng</Button>
             ) : (
               <Space>
                 <Button onClick={closeModal}>Hủy</Button>
                 {currentStep > 0 && <Button onClick={prevStep}>Quay lại</Button>}
-                {currentStep < 3 ? (
+                {currentStep < 2 ? (
                   <Button type="primary" onClick={nextStep}>Tiếp tục</Button>
                 ) : (
-                  <Button 
-                    type="primary" 
-                    onClick={handleSave} 
+                  <Button
+                    type="primary"
+                    onClick={handleSave}
                     loading={submitting}
-                    style={{ backgroundColor: '#1890ff' }}
                   >
                     Hoàn tất đăng ký
                   </Button>
@@ -463,129 +546,316 @@ export default function SubscriptionListView() {
           </div>
         }
       >
-        {!isViewMode && (
-          <Steps 
-            current={currentStep} 
-            size="small" 
-            style={{ marginBottom: 32, padding: '0 16px' }}
-            items={wizardItems}
-          />
-        )}
+        {isViewMode && viewingRecord ? (
+          <div>
+            <Descriptions bordered size="small" column={2} style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="Khách hàng" span={2}>
+                <strong style={{ color: '#1890ff' }}>{viewingRecord.customerName}</strong>
+              </Descriptions.Item>
+              <Descriptions.Item label="Chu kỳ cước">
+                <Tag color="blue">{getCycleLabel(viewingRecord.cycle)}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Trạng thái">
+                <Tag color={getStatusColor(viewingRecord.status)}>{getStatusLabel(viewingRecord.status)}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Ngày bắt đầu">{formatDate(viewingRecord.startDate)}</Descriptions.Item>
+              <Descriptions.Item label="Chốt cước tiếp theo">
+                <strong>{formatDate(viewingRecord.nextBillDate)}</strong>
+              </Descriptions.Item>
+              {viewingRecord.endDate && (
+                <Descriptions.Item label="Ngày kết thúc" span={2}>
+                  {formatDate(viewingRecord.endDate)}
+                </Descriptions.Item>
+              )}
+            </Descriptions>
 
-        <Spin spinning={loadingDropdowns}>
-          <Form 
-            form={form} 
-            layout="vertical" 
-            disabled={isViewMode}
-          >
-            {/* Step 1: Chọn Khách hàng */}
-            {(isViewMode || currentStep === 0) && (
-              <Form.Item 
-                label="Chọn Khách hàng" 
-                name="customerId" 
-                rules={[{ required: true, message: 'Vui lòng chọn khách hàng!' }]}
+            <h4 style={{ marginBottom: 8 }}>Danh sách dịch vụ đăng ký ({viewingRecord.items.length} dòng):</h4>
+            <Table
+              columns={detailItemColumns}
+              dataSource={viewingRecord.items}
+              rowKey={(r, idx) => r.id || String(idx)}
+              pagination={false}
+              size="small"
+            />
+            <div style={{ textAlign: 'right', marginTop: 12, fontSize: 15 }}>
+              Tổng cước mỗi kỳ:{' '}
+              <strong style={{ color: '#f5222d', fontSize: 17 }}>
+                {formatCurrency(viewingRecord.contractedPrice)}
+              </strong>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Steps
+              current={currentStep}
+              size="small"
+              style={{ marginBottom: 24, padding: '0 16px' }}
+              items={wizardSteps}
+            />
+
+            <Spin spinning={loadingDropdowns}>
+              <Form
+                form={form}
+                layout="vertical"
+                onValuesChange={recalcTotal}
               >
-                <Select 
-                  showSearch 
-                  placeholder="Tìm và chọn khách hàng..."
-                  filterOption={(input, option) =>
-                    (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
-                  }
-                >
-                  {customers.map(c => (
-                    <Option key={c.id} value={c.id}>
-                      {c.name} {c.email ? `(${c.email})` : (c.phone ? `(${c.phone})` : '')}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            )}
+                {/* Step 1: Khách hàng & Chu kỳ */}
+                {currentStep === 0 && (
+                  <>
+                    <Form.Item
+                      label="Chọn Khách hàng"
+                      name="customerId"
+                      rules={[{ required: true, message: 'Vui lòng chọn khách hàng!' }]}
+                    >
+                      <Select
+                        showSearch
+                        placeholder="Tìm và chọn khách hàng..."
+                        filterOption={(input, option) =>
+                          (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
+                        }
+                      >
+                        {customers.map(c => {
+                          const contact = c.email ? ` (${c.email})` : (c.phone ? ` (${c.phone})` : '');
+                          const badge =
+                            c.status === CustomerStatus.LEAD
+                              ? ' [Tiềm năng]'
+                              : c.status === CustomerStatus.CHURNED
+                                ? ' [Đã rời bỏ - Tái kích hoạt]'
+                                : '';
+                          return (
+                            <Option key={c.id} value={c.id}>
+                              {`${c.name}${contact}${badge}`}
+                            </Option>
+                          );
+                        })}
+                      </Select>
+                    </Form.Item>
 
-            {/* Step 2: Chọn Dịch vụ */}
-            {(isViewMode || currentStep === 1) && (
-              <Form.Item 
-                label="Chọn Gói Dịch vụ" 
-                name="serviceId" 
-                rules={[{ required: true, message: 'Vui lòng chọn dịch vụ!' }]}
-              >
-                <Select 
-                  showSearch 
-                  placeholder="Tìm và chọn dịch vụ..."
-                  onChange={(val) => handleSelectService(String(val))}
-                  filterOption={(input, option) =>
-                    (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
-                  }
-                >
-                  {services.map(s => (
-                    <Option key={s.id} value={s.id}>
-                      {s.name} - {formatCurrency(s.price)}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            )}
+                    <Form.Item
+                      label="Chu kỳ tính cước chung cho hợp đồng"
+                      name="cycle"
+                      rules={[{ required: true, message: 'Vui lòng chọn chu kỳ!' }]}
+                    >
+                      <Radio.Group>
+                        <Radio.Button value={BillingCycle.MONTHLY}>Hàng tháng</Radio.Button>
+                        <Radio.Button value={BillingCycle.QUARTERLY}>Hàng quý</Radio.Button>
+                        <Radio.Button value={BillingCycle.YEARLY}>Hàng năm</Radio.Button>
+                      </Radio.Group>
+                    </Form.Item>
 
-            {/* Step 3: Thiết lập cước */}
-            {(isViewMode || currentStep === 2) && (
-              <>
-                <Form.Item 
-                  label="Giá thỏa thuận theo hợp đồng (VNĐ)" 
-                  name="contractedPrice" 
-                  rules={[{ required: true, message: 'Vui lòng nhập giá cước thỏa thuận!' }]}
-                >
-                  <InputNumber 
-                    style={{ width: '100%' }}
-                    formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                    parser={(value) => value ? Number(value.replace(/\$\s?|(,*)/g, '')) : 0}
-                    onChange={(val) => setContractedPrice(Number(val) || 0)}
-                  />
-                </Form.Item>
-                {!isViewMode && (
-                  <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: -16, marginBottom: 16 }}>
-                    Hệ thống tự động điền giá gốc của dịch vụ, bạn có thể điều chỉnh nếu có chiết khấu riêng.
+                    <Row gutter={16}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Ngày bắt đầu hiệu lực"
+                          name="startDate"
+                          rules={[{ required: true, message: 'Vui lòng chọn ngày bắt đầu!' }]}
+                        >
+                          <Input type="date" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Ngày hết hạn hợp đồng (tùy chọn)"
+                          name="endDate"
+                          dependencies={['startDate']}
+                          rules={[
+                            ({ getFieldValue }) => ({
+                              validator(_, value) {
+                                const start = getFieldValue('startDate');
+                                if (!value || !start || value >= start) {
+                                  return Promise.resolve();
+                                }
+                                return Promise.reject(new Error('Ngày hết hạn phải lớn hơn hoặc bằng ngày bắt đầu!'));
+                              },
+                            }),
+                          ]}
+                        >
+                          <Input type="date" min={watchedStartDate} />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  </>
+                )}
+
+                {/* Step 2: Nhiều dịch vụ x Số lượng x Đơn giá */}
+                {currentStep === 1 && (
+                  <>
+                    <div style={{ marginBottom: 12, color: '#595959', fontSize: 13 }}>
+                      Bạn có thể gắn <strong>nhiều dịch vụ cùng chu kỳ</strong> và số lượng vào chung một hợp đồng thuê bao. Khi đến kỳ chốt cước, hệ thống sẽ gom toàn bộ vào <strong>1 hóa đơn duy nhất</strong>.
+                    </div>
+
+                    <Row gutter={8} style={{ fontWeight: 600, fontSize: 12, color: '#8c8c8c', marginBottom: 6 }}>
+                      <Col span={11}>Dịch vụ đang kinh doanh</Col>
+                      <Col span={4}>Số lượng</Col>
+                      <Col span={7}>Đơn giá ký kết (VNĐ)</Col>
+                      <Col span={2}></Col>
+                    </Row>
+
+                    <Form.List name="items">
+                      {(fields, { add, remove }) => (
+                        <>
+                          {fields.map(({ key, name, ...restField }, idx) => {
+                            const otherSelectedIds = new Set(
+                              watchedItems
+                                .filter((_, i) => i !== name)
+                                .map(it => (it?.serviceId != null ? String(it.serviceId) : ''))
+                                .filter(Boolean)
+                            );
+                            const availableServices = services.filter(
+                              s => !otherSelectedIds.has(String(s.id))
+                            );
+
+                            return (
+                              <Row gutter={8} key={key} align="middle" style={{ marginBottom: 10 }}>
+                                <Col span={11}>
+                                  <Form.Item
+                                    {...restField}
+                                    name={[name, 'serviceId']}
+                                    rules={[{ required: true, message: 'Chọn dịch vụ!' }]}
+                                    style={{ margin: 0 }}
+                                  >
+                                    <Select
+                                      showSearch
+                                      placeholder="Chọn gói dịch vụ..."
+                                      onChange={(val) => handleSelectItemService(val, idx)}
+                                      filterOption={(input, option) =>
+                                        (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
+                                      }
+                                    >
+                                      {availableServices.map(s => (
+                                        <Option key={s.id} value={s.id}>
+                                          {`${s.name} (${formatCurrency(s.price)})`}
+                                        </Option>
+                                      ))}
+                                    </Select>
+                                  </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                  <Form.Item
+                                    {...restField}
+                                    name={[name, 'quantity']}
+                                    rules={[{ required: true, message: 'Nhập SL!' }]}
+                                    style={{ margin: 0 }}
+                                  >
+                                    <InputNumber min={1} style={{ width: '100%' }} placeholder="SL" />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={7}>
+                                  <Form.Item
+                                    {...restField}
+                                    name={[name, 'unitPrice']}
+                                    rules={[{ required: true, message: 'Nhập đơn giá!' }]}
+                                    style={{ margin: 0 }}
+                                  >
+                                    <InputNumber
+                                      min={0}
+                                      style={{ width: '100%' }}
+                                      formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                                      parser={(v) => (v ? Number(v.replace(/[^\d]/g, '')) : 0) as any}
+                                      placeholder="Đơn giá"
+                                    />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={2} style={{ textAlign: 'center' }}>
+                                  {fields.length > 1 && (
+                                    <Button
+                                      type="text"
+                                      danger
+                                      icon={<DeleteOutlined />}
+                                      onClick={() => {
+                                        remove(name);
+                                        setTimeout(recalcTotal, 0);
+                                      }}
+                                    />
+                                  )}
+                                </Col>
+                              </Row>
+                            );
+                          })}
+                          <Tooltip
+                            title={
+                              services.length > 0 && fields.length >= services.length
+                                ? 'Đã chọn hết toàn bộ dịch vụ đang kinh doanh'
+                                : undefined
+                            }
+                          >
+                            <Button
+                              type="dashed"
+                              block
+                              icon={<PlusOutlined />}
+                              disabled={services.length > 0 && fields.length >= services.length}
+                              onClick={() => add({ serviceId: undefined, quantity: 1, unitPrice: 0 })}
+                              style={{ marginTop: 4 }}
+                            >
+                              Thêm dịch vụ vào thuê bao
+                            </Button>
+                          </Tooltip>
+                        </>
+                      )}
+                    </Form.List>
+
+                    <div
+                      style={{
+                        marginTop: 16,
+                        padding: '12px 16px',
+                        backgroundColor: '#fafafa',
+                        border: '1px solid #f0f0f0',
+                        borderRadius: 6,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <span style={{ fontWeight: 500 }}>Tổng cước định kỳ (chưa VAT):</span>
+                      <strong style={{ color: '#f5222d', fontSize: 17 }}>{formatCurrency(totalPreview)}</strong>
+                    </div>
+                  </>
+                )}
+
+                {/* Step 3: Xác nhận */}
+                {currentStep === 2 && (
+                  <div>
+                    <div style={{ backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', padding: 14, borderRadius: 6, marginBottom: 14 }}>
+                      <h4 style={{ margin: '0 0 8px 0', color: '#52c41a' }}>Xác nhận thông tin Hợp đồng Thuê bao</h4>
+                      <Row gutter={[16, 6]}>
+                        <Col span={12}>
+                          Khách hàng:{' '}
+                          <strong>
+                            {customers.find(c => String(c.id) === String(draftAllValues.customerId))?.name || '-'}
+                          </strong>
+                        </Col>
+                        <Col span={12}>
+                          Chu kỳ cước: <Tag color="blue">{getCycleLabel(draftAllValues.cycle)}</Tag>
+                        </Col>
+                        <Col span={12}>
+                          Ngày bắt đầu: <strong>{formatDate(draftAllValues.startDate)}</strong>
+                        </Col>
+                        {draftAllValues.endDate && (
+                          <Col span={12}>
+                            Ngày hết hạn: <strong>{formatDate(draftAllValues.endDate)}</strong>
+                          </Col>
+                        )}
+                      </Row>
+                    </div>
+
+                    <Table
+                      columns={detailItemColumns}
+                      dataSource={draftItems}
+                      rowKey="id"
+                      pagination={false}
+                      size="small"
+                    />
+
+                    <div style={{ textAlign: 'right', marginTop: 12, fontSize: 15 }}>
+                      Tổng cước mỗi kỳ:{' '}
+                      <strong style={{ color: '#f5222d', fontSize: 18 }}>{formatCurrency(totalPreview)}</strong>
+                    </div>
                   </div>
                 )}
-                
-                <Form.Item 
-                  label="Chu kỳ tính cước" 
-                  name="cycle"
-                  rules={[{ required: true, message: 'Vui lòng chọn chu kỳ!' }]}
-                >
-                  <Radio.Group>
-                    <Radio.Button value="MONTHLY">Hàng tháng</Radio.Button>
-                    <Radio.Button value="QUARTERLY">Hàng quý</Radio.Button>
-                    <Radio.Button value="YEARLY">Hàng năm</Radio.Button>
-                  </Radio.Group>
-                </Form.Item>
-              </>
-            )}
-
-            {/* Step 4: Thiết lập thời gian */}
-            {(isViewMode || currentStep === 3) && (
-              <>
-                <Form.Item 
-                  label="Ngày bắt đầu hiệu lực (YYYY-MM-DD)" 
-                  name="startDate" 
-                  rules={[{ required: true, message: 'Vui lòng chọn ngày bắt đầu!' }]}
-                >
-                  <Input type="date" style={{ width: '100%' }} />
-                </Form.Item>
-                <div style={{ backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', padding: 16, borderRadius: 6, marginTop: 16 }}>
-                  <h4 style={{ margin: '0 0 10px 0', color: '#52c41a' }}>Tóm tắt gói đăng ký:</h4>
-                  <p style={{ marginBottom: 6 }}>
-                    Khách hàng: <strong>{customers.find(c => String(c.id) === String(form.getFieldValue('customerId')))?.name || viewingRecord?.customerName || '-'}</strong>
-                  </p>
-                  <p style={{ marginBottom: 6 }}>
-                    Dịch vụ: <strong>{services.find(s => String(s.id) === String(form.getFieldValue('serviceId')))?.name || viewingRecord?.serviceName || '-'}</strong>
-                  </p>
-                  <p style={{ margin: 0 }}>
-                    Cước mỗi kỳ: <strong style={{ color: '#f5222d', fontSize: 16 }}>{formatCurrency(contractedPrice || 0)}</strong>
-                  </p>
-                </div>
-              </>
-            )}
-          </Form>
-        </Spin>
+              </Form>
+            </Spin>
+          </>
+        )}
       </Modal>
     </div>
   );

@@ -27,6 +27,7 @@ import {
 import ExcelExportButton from '@/components/common/ExcelExportButton';
 import customerService from '@/services/api/customer.service';
 import type { CustomerActivity, ICustomer } from '@/types/customer.types';
+import { CustomerStatus } from '@/constants/status.constants';
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
@@ -49,8 +50,8 @@ export default function InteractionHistoryView() {
     setLoading(true);
     try {
       const [actRes, custRes] = await Promise.all([
-        customerService.getAllActivities(0, 100),
-        customerService.getCustomers(0, 100)
+        customerService.getAllActivities(0, 200),
+        customerService.getCustomers(0, 500)
       ]);
       setActivities(actRes.content || []);
       setCustomers(custRes.content || []);
@@ -102,8 +103,11 @@ export default function InteractionHistoryView() {
   const getTypeColor = (type: string) => {
     if (type === 'CALL') return 'blue';
     if (type === 'MEETING') return 'purple';
-    if (type === 'EMAIL') return 'cyan';
+    if (type === 'EMAIL' || type === 'DUNNING_REMINDER') return 'cyan';
     if (type === 'SUPPORT') return 'orange';
+    if (type === 'SUBSCRIPTION_CREATED' || type === 'AUTO_REACTIVATED_PAID' || type === 'CUSTOMER_REACTIVATED') return 'green';
+    if (type === 'AUTO_INVOICE_GENERATED') return 'geekblue';
+    if (type === 'SUBSCRIPTION_CANCELLED' || type === 'AUTO_SUSPENDED_OVERDUE' || type === 'AUTO_CHURNED_NO_ACTIVE_SUB') return 'red';
     return 'default';
   };
 
@@ -117,6 +121,14 @@ export default function InteractionHistoryView() {
       case 'CUSTOMER_UPDATED': return 'Cập nhật TT';
       case 'STATUS_CHANGED': return 'Đổi trạng thái';
       case 'CUSTOMER_DELETED': return 'Xóa khách hàng';
+      case 'SUBSCRIPTION_CREATED': return 'Đăng ký thuê bao';
+      case 'SUBSCRIPTION_CANCELLED': return 'Hủy thuê bao';
+      case 'AUTO_INVOICE_GENERATED': return 'Chốt cước tự động';
+      case 'DUNNING_REMINDER': return 'Nhắc nợ tự động';
+      case 'AUTO_SUSPENDED_OVERDUE': return 'Tự động tạm khóa';
+      case 'AUTO_REACTIVATED_PAID': return 'Mở khóa sau thanh toán';
+      case 'AUTO_CHURNED_NO_ACTIVE_SUB': return 'Tự động ngừng SD';
+      case 'CUSTOMER_REACTIVATED': return 'Khách hàng quay lại';
       default: return type;
     }
   };
@@ -312,11 +324,22 @@ export default function InteractionHistoryView() {
                 (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
               }
             >
-              {customers.map(c => (
-                <Option key={c.id} value={c.id}>
-                  {c.name} {c.phone ? `(${c.phone})` : ''}
-                </Option>
-              ))}
+              {customers.map(c => {
+                const contact = c.phone ? ` (${c.phone})` : (c.email ? ` (${c.email})` : '');
+                const badge =
+                  c.status === CustomerStatus.LEAD
+                    ? ' [Tiềm năng]'
+                    : c.status === CustomerStatus.SUSPENDED
+                      ? ' [Tạm ngừng]'
+                      : c.status === CustomerStatus.CHURNED
+                        ? ' [Ngừng sử dụng]'
+                        : '';
+                return (
+                  <Option key={c.id} value={c.id}>
+                    {`${c.name}${contact}${badge}`}
+                  </Option>
+                );
+              })}
             </Select>
           </Form.Item>
           

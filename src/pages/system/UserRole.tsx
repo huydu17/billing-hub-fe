@@ -572,17 +572,21 @@ export default function UserRoleView() {
   ];
 
   return (
-    <div className="user-role-view">
-      <div className="page-header" style={{ marginBottom: 16 }}>
-        <Breadcrumb items={[
+    <div className="page-container">
+      <Breadcrumb
+        className="page-breadcrumb"
+        items={[
           { title: 'Trang chủ' },
           { title: 'Hệ thống' },
           { title: 'Nhân viên & Phân quyền' }
-        ]} />
-        <h2 style={{ margin: '8px 0 0', fontWeight: 600 }}>Quản lý Nhân viên & Phân quyền</h2>
+        ]}
+      />
+
+      <div className="page-header">
+        <h2 className="page-title">Quản lý Nhân viên & Phân quyền</h2>
       </div>
 
-      <Card bordered={false} className="main-card">
+      <Card bordered={false} className="tabs-card">
         <Tabs 
           activeKey={activeTab} 
           onChange={key => {
@@ -591,7 +595,8 @@ export default function UserRoleView() {
               fetchMatrix();
             }
           }}
-          items={tabItems} 
+          items={tabItems}
+          tabBarStyle={{ padding: '8px 24px 0', marginBottom: 0 }}
         />
       </Card>
 

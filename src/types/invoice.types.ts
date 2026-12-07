@@ -4,6 +4,7 @@ export interface IInvoiceItem {
   id?: string;
   serviceId?: number;
   serviceName?: string;
+  serviceDescription?: string;
   description: string;
   quantity: number;
   unitPrice: number;

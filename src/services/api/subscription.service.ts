@@ -37,15 +37,39 @@ export interface PageResponse<T> {
 }
 
 function mapSubscription(raw: any): ISubscription {
+  const mappedItems = Array.isArray(raw.items) && raw.items.length > 0
+    ? raw.items.map((it: any) => ({
+        id: it.id != null ? String(it.id) : undefined,
+        serviceId: Number(it.serviceId) || 0,
+        serviceName: it.serviceName || 'Dịch vụ',
+        taxRate: it.taxRate != null ? Number(it.taxRate) : undefined,
+        quantity: Number(it.quantity) || 1,
+        unitPrice: Number(it.unitPrice) || 0,
+        amount: Number(it.amount) || 0,
+      }))
+    : raw.service || raw.serviceId
+      ? [{
+          serviceId: Number(raw.service?.id || raw.serviceId) || 0,
+          serviceName: raw.service?.name || raw.serviceName || 'N/A',
+          taxRate: raw.service?.taxRate != null ? Number(raw.service.taxRate) : undefined,
+          quantity: 1,
+          unitPrice: Number(raw.contractedPrice) || 0,
+          amount: Number(raw.contractedPrice) || 0,
+        }]
+      : [];
+
   return {
     id: String(raw.id),
     customerId: String(raw.customer?.id || raw.customerId || ''),
-    serviceId: String(raw.service?.id || raw.serviceId || ''),
+    serviceId: String(raw.service?.id || raw.serviceId || mappedItems[0]?.serviceId || ''),
     customerName: raw.customer?.name || raw.customerName || 'N/A',
-    serviceName: raw.service?.name || raw.serviceName || 'N/A',
+    serviceName: raw.service?.name || raw.serviceName || mappedItems[0]?.serviceName || 'N/A',
+    items: mappedItems,
+    itemCount: raw.itemCount ?? mappedItems.length,
     cycle: (raw.billingCycle || raw.cycle) as BillingCycle,
     contractedPrice: Number(raw.contractedPrice) || 0,
     startDate: raw.startDate || '',
+    endDate: raw.endDate || undefined,
     nextBillDate: raw.nextBillDate || '',
     status: raw.status as SubscriptionStatus,
     createdAt: raw.createdAt || '',

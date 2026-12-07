@@ -18,13 +18,13 @@
   gap: 12px;
 }
 
-.user-info {
+.user-cell .user-info {
   display: flex;
   flex-direction: column;
 }
 
-.user-name { font-weight: 600; color: #262626; }
-.user-email { font-size: 13px; color: #8c8c8c; }
+.user-cell .user-name { font-weight: 600; color: #262626; }
+.user-cell .user-email { font-size: 13px; color: #8c8c8c; }
 
 .matrix-header {
   display: flex;
