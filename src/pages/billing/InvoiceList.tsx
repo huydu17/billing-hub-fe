@@ -547,7 +547,7 @@ export default function InvoiceListView() {
       >
         <Form form={form} layout="vertical" onValuesChange={recalcAmounts}>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item 
                 label="Khách hàng" 
                 name="customerId" 
@@ -573,7 +573,7 @@ export default function InvoiceListView() {
               </Form.Item>
             </Col>
 
-            <Col span={6}>
+            <Col xs={12} md={6}>
               <Form.Item 
                 label="Kỳ cước" 
                 name="billingPeriod" 
@@ -583,7 +583,7 @@ export default function InvoiceListView() {
               </Form.Item>
             </Col>
 
-            <Col span={6}>
+            <Col xs={12} md={6}>
               <Form.Item 
                 label="Hạn thanh toán" 
                 name="dueDate" 
@@ -729,13 +729,13 @@ export default function InvoiceListView() {
             )}
           </Form.List>
 
-          <Row gutter={16} style={{ marginTop: 18 }}>
-            <Col span={13}>
+          <Row gutter={[16, 16]} style={{ marginTop: 18 }}>
+            <Col xs={24} md={13}>
               <Form.Item label="Ghi chú hóa đơn" name="notes">
                 <TextArea rows={4} placeholder="Điều khoản thanh toán, số tài khoản ngân hàng thụ hưởng..." />
               </Form.Item>
             </Col>
-            <Col span={11}>
+            <Col xs={24} md={11}>
               <div style={{ backgroundColor: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8, padding: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                   <span>Tiền hàng:</span>

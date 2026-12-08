@@ -10,7 +10,8 @@ import {
   Statistic,
   message,
   Popconfirm,
-  Modal
+  Modal,
+  Grid
 } from 'antd';
 import { 
   SearchOutlined, 
@@ -24,7 +25,11 @@ import ExcelExportButton from '@/components/common/ExcelExportButton';
 import invoiceService from '@/services/api/invoice.service';
 import type { ICustomerDebt, IDunningBatchResult } from '@/types/invoice.types';
 
+const { useBreakpoint } = Grid;
+
 export default function DebtReportView() {
+  const screens = useBreakpoint();
+  const isMobile = screens.md === false;
   const [searchQuery, setSearchQuery] = useState('');
   const [debts, setDebts] = useState<ICustomerDebt[]>([]);
   const [loading, setLoading] = useState(false);
@@ -124,8 +129,8 @@ export default function DebtReportView() {
       title: 'Khách hàng', 
       dataIndex: 'customerName', 
       key: 'customerName', 
-      width: 250, 
-      fixed: 'left' as const,
+      width: isMobile ? 200 : 250, 
+      fixed: isMobile ? undefined : ('left' as const),
       render: (text: string, r: ICustomerDebt) => (
         <div>
           <span style={{ fontWeight: 600, color: '#1890ff' }}>{text}</span>
@@ -187,7 +192,7 @@ export default function DebtReportView() {
       key: 'actions', 
       width: 140, 
       align: 'center' as const, 
-      fixed: 'right' as const,
+      fixed: isMobile ? undefined : ('right' as const),
       render: (_: any, record: ICustomerDebt) => {
         const hasOverdue = (record.overdue30 + record.overdue60 + record.overdue90) > 0;
         return (
@@ -265,9 +270,9 @@ export default function DebtReportView() {
       </div>
 
       {/* Thống kê tuổi nợ */}
-      <Row gutter={16} style={{ marginBottom: 24 }}>
-        <Col span={8}>
-          <Card bordered={false}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Tổng công nợ toàn hệ thống" 
               value={stats.totalAll}
@@ -277,8 +282,8 @@ export default function DebtReportView() {
             />
           </Card>
         </Col>
-        <Col span={8}>
-          <Card bordered={false}>
+        <Col xs={24} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Công nợ trong hạn" 
               value={stats.notDueTotal} 
@@ -288,8 +293,8 @@ export default function DebtReportView() {
             />
           </Card>
         </Col>
-        <Col span={8}>
-          <Card bordered={false}>
+        <Col xs={24} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Công nợ đã quá hạn (Cần thu hồi)" 
               value={stats.overdueTotal} 
@@ -326,17 +331,17 @@ export default function DebtReportView() {
       >
         {dunningResult && (
           <div>
-            <Row gutter={12} style={{ marginBottom: 16 }}>
-              <Col span={6}>
+            <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+              <Col xs={12} sm={6}>
                 <Statistic title="HĐ Quá hạn mới" value={dunningResult.overdueInvoicesCount} valueStyle={{ color: '#cf1322' }} />
               </Col>
-              <Col span={6}>
+              <Col xs={12} sm={6}>
                 <Statistic title="Email đã gửi" value={dunningResult.reminderEmailsSentCount} valueStyle={{ color: '#1890ff' }} />
               </Col>
-              <Col span={6}>
+              <Col xs={12} sm={6}>
                 <Statistic title="KH Tạm khóa" value={dunningResult.suspendedCustomersCount} valueStyle={{ color: '#fa8c16' }} />
               </Col>
-              <Col span={6}>
+              <Col xs={12} sm={6}>
                 <Statistic title="Bỏ qua (Anti-spam)" value={dunningResult.skippedDueToAntiSpamCount} />
               </Col>
             </Row>

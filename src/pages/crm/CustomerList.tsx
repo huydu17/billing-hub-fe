@@ -511,7 +511,7 @@ export default function CustomerListView() {
           style={{ marginTop: 16 }}
         >
           <Row gutter={24}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Tên Khách hàng"
                 name="name"
@@ -520,7 +520,7 @@ export default function CustomerListView() {
                 <Input placeholder="Nhập tên khách hàng hoặc tên công ty..." />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Email liên hệ"
                 name="email"
@@ -535,7 +535,7 @@ export default function CustomerListView() {
           </Row>
 
           <Row gutter={24}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Số điện thoại"
                 name="phone"
@@ -544,7 +544,7 @@ export default function CustomerListView() {
                 <Input placeholder="028 1234 5678 hoặc 0901 234 567" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item label="Loại hình" name="type" rules={[{ required: true }]}>
                 <Select>
                   <Option value={CustomerType.ENTERPRISE}>🏢 Doanh nghiệp</Option>

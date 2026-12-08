@@ -337,9 +337,9 @@ export default function PaymentListView() {
       </div>
 
       {/* Thống kê nhanh */}
-      <Row gutter={16} style={{ marginBottom: 24 }}>
-        <Col span={8}>
-          <Card bordered={false}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col xs={24} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Tổng thực thu" 
               value={stats.totalConfirmed} 
@@ -349,8 +349,8 @@ export default function PaymentListView() {
             />
           </Card>
         </Col>
-        <Col span={8}>
-          <Card bordered={false}>
+        <Col xs={24} sm={12} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Chuyển khoản ngân hàng" 
               value={stats.bankCount} 
@@ -359,8 +359,8 @@ export default function PaymentListView() {
             />
           </Card>
         </Col>
-        <Col span={8}>
-          <Card bordered={false}>
+        <Col xs={24} sm={12} md={8}>
+          <Card bordered={false} style={{ height: '100%' }}>
             <Statistic 
               title="Tiền mặt tại quầy" 
               value={stats.cashCount} 
@@ -430,7 +430,7 @@ export default function PaymentListView() {
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={14}>
+            <Col xs={24} sm={14}>
               <Form.Item 
                 label="Số tiền thu (VNĐ)" 
                 name="amount" 
@@ -446,7 +446,7 @@ export default function PaymentListView() {
               </Form.Item>
             </Col>
 
-            <Col span={10}>
+            <Col xs={24} sm={10}>
               <Form.Item 
                 label="Hình thức thanh toán" 
                 name="method" 

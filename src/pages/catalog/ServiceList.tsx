@@ -562,7 +562,7 @@ export default function ServiceListView() {
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Giá cơ bản (VNĐ)"
                 name="price"
@@ -578,7 +578,7 @@ export default function ServiceListView() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Thuế suất VAT (%)"
                 name="taxRate"

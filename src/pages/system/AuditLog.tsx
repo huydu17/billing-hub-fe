@@ -283,7 +283,7 @@ export default function AuditLogView() {
       label: 'Nhật ký Dữ liệu (Audit Logs)',
       children: (
         <div className="tab-content">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
             <Input
               value={searchQueryData}
               onChange={e => setSearchQueryData(e.target.value)}
@@ -324,6 +324,7 @@ export default function AuditLogView() {
             dataSource={filteredDataLogs}
             rowKey={(record) => record.id}
             loading={loadingData}
+            scroll={{ x: 820 }}
             pagination={{ pageSize: 15 }}
           />
         </div>
@@ -334,7 +335,7 @@ export default function AuditLogView() {
       label: 'Nhật ký Đăng nhập & Thiết bị (Access Logs)',
       children: (
         <div className="tab-content">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
             <Input
               value={searchQueryAccess}
               onChange={e => setSearchQueryAccess(e.target.value)}
@@ -358,6 +359,7 @@ export default function AuditLogView() {
             dataSource={filteredAccessLogs}
             rowKey={(record) => record.id}
             loading={loadingAccess}
+            scroll={{ x: 900 }}
             pagination={{ pageSize: 15 }}
           />
         </div>

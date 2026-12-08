@@ -15,6 +15,7 @@ import {
   Space, 
   Button, 
   Spin,
+  Grid,
   message 
 } from 'antd';
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
@@ -23,8 +24,11 @@ import './system.css';
 
 const { Option } = Select;
 const { TextArea } = Input;
+const { useBreakpoint } = Grid;
 
 export default function SystemSettingsView() {
+  const screens = useBreakpoint();
+  const isMobile = screens.md === false;
   const [form] = Form.useForm();
   const [activeTab, setActiveTab] = useState('org');
   const [loading, setLoading] = useState(false);
@@ -148,7 +152,7 @@ export default function SystemSettingsView() {
             </Form.Item>
 
             <Row gutter={16}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item 
                   label="Tên Công ty / Tổ chức" 
                   name="companyName"
@@ -157,7 +161,7 @@ export default function SystemSettingsView() {
                   <Input placeholder="Nhập tên doanh nghiệp" />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item 
                   label="Mã số thuế" 
                   name="taxCode"
@@ -177,12 +181,12 @@ export default function SystemSettingsView() {
             </Form.Item>
 
             <Row gutter={16}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Tổng đài hỗ trợ" name="phone">
                   <Input placeholder="VD: 1800 1260" />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Email liên hệ" name="email">
                   <Input placeholder="support@company.vn" />
                 </Form.Item>
@@ -201,7 +205,7 @@ export default function SystemSettingsView() {
           
           <div className="settings-form" style={{ maxWidth: 800 }}>
             <Row gutter={16}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Thuế suất VAT mặc định" name="defaultVat">
                   <Select>
                     <Option value="0">0%</Option>
@@ -211,7 +215,7 @@ export default function SystemSettingsView() {
                   </Select>
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Đơn vị tiền tệ" name="currency">
                   <Select>
                     <Option value="VND">VNĐ - Đồng Việt Nam</Option>
@@ -222,12 +226,12 @@ export default function SystemSettingsView() {
             </Row>
 
             <Row gutter={16}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Số tài khoản ngân hàng" name="bankAccount">
                   <Input placeholder="Số tài khoản" />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Tên ngân hàng" name="bankName">
                   <Input placeholder="Tên ngân hàng" />
                 </Form.Item>
@@ -299,7 +303,8 @@ export default function SystemSettingsView() {
             <Tabs 
               activeKey={activeTab} 
               onChange={setActiveTab} 
-              tabPosition="left"
+              tabPosition={isMobile ? 'top' : 'left'}
+              tabBarStyle={isMobile ? { padding: '8px 16px 0', marginBottom: 0 } : undefined}
               items={tabItems}
               style={{ minHeight: 400 }}
             />

@@ -20,7 +20,11 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import '@/layouts/layouts.css';
 
-export default function SiderMenu() {
+interface SiderMenuProps {
+  onNavigate?: () => void;
+}
+
+export default function SiderMenu({ onNavigate }: SiderMenuProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
@@ -42,6 +46,7 @@ export default function SiderMenu() {
 
   const handleMenuClick = ({ key }: { key: string }) => {
     navigate('/' + key);
+    onNavigate?.();
   };
 
   // Xây dựng danh sách menu theo vai trò người dùng (RBAC chuẩn)

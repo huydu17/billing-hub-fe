@@ -296,6 +296,7 @@ export default function InteractionHistoryView() {
           dataSource={filteredInteractions}
           rowKey={(record) => record.id}
           loading={loading}
+          scroll={{ x: 850 }}
           pagination={{ pageSize: 10, showTotal: (total) => `Tổng cộng ${total} tương tác` }}
         />
       </Card>

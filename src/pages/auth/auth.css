@@ -248,3 +248,55 @@
   padding: 0 4px;
   font-weight: 500;
 }
+
+.mobile-brand-header {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.mobile-brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1890ff 0%, #0050b3 100%);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-brand-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1890ff;
+}
+
+@media (max-width: 991px) {
+  .mobile-brand-header {
+    display: flex;
+  }
+
+  .right-panel {
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+}
+
+@media (max-width: 576px) {
+  .auth-card {
+    padding: 24px 20px;
+    margin: 16px;
+  }
+
+  .form-header {
+    margin-bottom: 24px;
+  }
+
+  .form-header h2 {
+    font-size: 26px;
+  }
+}

@@ -237,3 +237,48 @@
 .text-red-500 {
   color: #ff4d4f;
 }
+
+/* Responsive Layout (Tablet & Mobile) */
+@media (max-width: 991px) {
+  .content-scroll-area {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .header-container {
+    padding: 0 12px 0 0;
+  }
+
+  .trigger {
+    padding: 0 14px;
+  }
+
+  .content-scroll-area {
+    padding: 12px;
+  }
+
+  .search-container {
+    max-width: 200px;
+    margin-right: 8px;
+  }
+
+  .right-actions {
+    gap: 10px;
+  }
+
+  .user-info,
+  .dropdown-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .search-container {
+    display: none;
+  }
+
+  .header-actions {
+    justify-content: flex-end;
+  }
+}

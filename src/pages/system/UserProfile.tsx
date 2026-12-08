@@ -193,12 +193,12 @@ export default function UserProfileView() {
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item label="Số điện thoại" name="phone">
                 <Input size="large" placeholder="0912 345 678" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item label="Chức danh / Vị trí" name="title">
                 <Input size="large" placeholder="Trưởng phòng, Chuyên viên..." />
               </Form.Item>

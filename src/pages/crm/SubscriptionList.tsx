@@ -644,7 +644,7 @@ export default function SubscriptionListView() {
                     </Form.Item>
 
                     <Row gutter={16}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Ngày bắt đầu hiệu lực"
                           name="startDate"
@@ -653,7 +653,7 @@ export default function SubscriptionListView() {
                           <Input type="date" />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Ngày hết hạn hợp đồng (tùy chọn)"
                           name="endDate"
@@ -818,20 +818,20 @@ export default function SubscriptionListView() {
                     <div style={{ backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', padding: 14, borderRadius: 6, marginBottom: 14 }}>
                       <h4 style={{ margin: '0 0 8px 0', color: '#52c41a' }}>Xác nhận thông tin Hợp đồng Thuê bao</h4>
                       <Row gutter={[16, 6]}>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           Khách hàng:{' '}
                           <strong>
                             {customers.find(c => String(c.id) === String(draftAllValues.customerId))?.name || '-'}
                           </strong>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           Chu kỳ cước: <Tag color="blue">{getCycleLabel(draftAllValues.cycle)}</Tag>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           Ngày bắt đầu: <strong>{formatDate(draftAllValues.startDate)}</strong>
                         </Col>
                         {draftAllValues.endDate && (
-                          <Col span={12}>
+                          <Col xs={24} sm={12}>
                             Ngày hết hạn: <strong>{formatDate(draftAllValues.endDate)}</strong>
                           </Col>
                         )}

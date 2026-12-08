@@ -126,6 +126,72 @@ body {
   z-index: 1;
 }
 
+/* --- GLOBAL RESPONSIVE STYLES --- */
+@media (max-width: 991px) {
+  .page-container {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page-container {
+    padding: 10px;
+  }
+
+  .page-breadcrumb {
+    margin-bottom: 10px !important;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-size: 18px;
+  }
+
+  .filter-actions {
+    gap: 8px;
+  }
+
+  .filter-search,
+  .filter-select,
+  .filter-date {
+    width: 100% !important;
+  }
+
+  .action-buttons {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tab-content {
+    padding: 14px !important;
+  }
+
+  .ant-modal {
+    max-width: calc(100vw - 24px) !important;
+    margin: 12px auto !important;
+  }
+
+  .action-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .action-buttons-right {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  .invoice-paper {
+    padding: 16px !important;
+  }
+}
+
 /* --- GLOBAL PRINT STYLES --- */
 @media print {
   @page {

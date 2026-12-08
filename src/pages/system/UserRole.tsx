@@ -484,6 +484,7 @@ export default function UserRoleView() {
             dataSource={filteredUsers}
             rowKey={(record) => record.id}
             loading={loading}
+            scroll={{ x: 850 }}
             pagination={{ 
               pageSize: 10,
               showSizeChanger: true,
@@ -614,7 +615,7 @@ export default function UserRoleView() {
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item 
                 name="firstName" 
                 label="Họ đệm" 
@@ -623,7 +624,7 @@ export default function UserRoleView() {
                 <Input placeholder="Nguyễn Văn" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item 
                 name="lastName" 
                 label="Tên" 
@@ -635,7 +636,7 @@ export default function UserRoleView() {
           </Row>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item 
                 name="email" 
                 label="Email cơ quan" 
@@ -647,7 +648,7 @@ export default function UserRoleView() {
                 <Input placeholder="nhanvien@billinghub.vn" disabled={isEditMode} />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item 
                 name="phone" 
                 label="Số điện thoại"
@@ -661,7 +662,7 @@ export default function UserRoleView() {
           </Row>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item 
                 name="roleName" 
                 label="Vai trò (Role)" 
@@ -685,7 +686,7 @@ export default function UserRoleView() {
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="title" label="Chức danh công việc">
                 <Input placeholder="Chuyên viên kinh doanh" />
               </Form.Item>

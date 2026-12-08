@@ -40,7 +40,7 @@ export default function LoginView() {
     <div className="login-page">
       <Row className="h-full">
         {/* Left Side - Branding */}
-        <Col span={14} className="left-panel">
+        <Col xs={0} lg={14} className="left-panel">
           <div className="branding-content">
             <div className="logo-box">
               <span className="logo-txt">B</span>
@@ -65,8 +65,12 @@ export default function LoginView() {
         </Col>
 
         {/* Right Side - Form */}
-        <Col span={10} className="right-panel">
+        <Col xs={24} lg={10} className="right-panel">
           <div className="form-wrapper">
+            <div className="mobile-brand-header">
+              <div className="mobile-brand-icon">B</div>
+              <span className="mobile-brand-name">BILLING HUB</span>
+            </div>
             <div className="form-header">
               <h2>Đăng nhập</h2>
               <p>Vui lòng đăng nhập để tiếp tục quản trị hệ thống.</p>
