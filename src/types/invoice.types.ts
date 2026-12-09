@@ -9,6 +9,8 @@ export interface IInvoiceItem {
   quantity: number;
   unitPrice: number;
   amount: number;
+  taxRate?: number;
+  taxAmount?: number;
 }
 
 export interface IInvoice {
@@ -40,6 +42,7 @@ export interface InvoiceItemCreatePayload {
   description: string;
   quantity: number;
   unitPrice: number;
+  taxRate?: number;
 }
 
 export interface InvoiceCreatePayload {

@@ -50,7 +50,7 @@ export default function LoginView() {
             <div className="feature-list">
               <div className="feature-item">
                 <CheckCircleFilled className="feature-icon" />
-                <span>Quản lý Khách hàng & Thuê bao tập trung</span>
+                <span>Quản lý khách hàng &amp; thuê bao tập trung</span>
               </div>
               <div className="feature-item">
                 <CheckCircleFilled className="feature-icon" />

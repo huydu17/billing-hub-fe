@@ -40,6 +40,8 @@ const { TextArea } = Input;
 
 export default function PaymentListView() {
   const [form] = Form.useForm();
+  const watchedAmount = Form.useWatch('amount', form);
+  const watchedMethod = Form.useWatch('method', form);
 
   // --- STATE: Data & Filters ---
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,6 +56,12 @@ export default function PaymentListView() {
   // --- STATE: Modal Ghi nhận thanh toán mới ---
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [unpaidInvoices, setUnpaidInvoices] = useState<IInvoice[]>([]);
+  const [selectedInvoiceSummary, setSelectedInvoiceSummary] = useState<{
+    totalAmount: number;
+    paidAmount: number;
+    remainingAmount: number;
+  } | null>(null);
+  const [loadingInvoiceBalance, setLoadingInvoiceBalance] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // --- HELPERS ---
@@ -86,7 +94,7 @@ export default function PaymentListView() {
       const res = await paymentService.getPayments(0, 500, undefined, searchQuery);
       setPayments(res.content);
     } catch (err: any) {
-      message.error(err.message || 'Không thể tải danh sách thanh toán');
+      message.error(err.response?.data?.message || err.message || 'Không thể tải danh sách thanh toán');
     } finally {
       setLoading(false);
     }
@@ -111,6 +119,7 @@ export default function PaymentListView() {
 
   const showCreateModal = () => {
     form.resetFields();
+    setSelectedInvoiceSummary(null);
     form.setFieldsValue({
       invoiceId: undefined,
       amount: undefined,
@@ -122,12 +131,34 @@ export default function PaymentListView() {
     loadUnpaidInvoices();
   };
 
-  const handleInvoiceSelect = (invoiceId: number) => {
+  const handleInvoiceSelect = async (invoiceId: number) => {
     const inv = unpaidInvoices.find(i => Number(i.id) === invoiceId);
-    if (inv) {
-      form.setFieldsValue({
-        amount: inv.totalAmount
+    if (!inv) {
+      setSelectedInvoiceSummary(null);
+      return;
+    }
+    setLoadingInvoiceBalance(true);
+    try {
+      const existingPayments = await paymentService.getPaymentsByInvoice(invoiceId);
+      const paidAmount = existingPayments
+        .filter(p => p.status === PaymentStatus.CONFIRMED)
+        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const remainingAmount = Math.max(0, inv.totalAmount - paidAmount);
+      setSelectedInvoiceSummary({
+        totalAmount: inv.totalAmount,
+        paidAmount,
+        remainingAmount,
       });
+      form.setFieldsValue({ amount: remainingAmount });
+    } catch {
+      setSelectedInvoiceSummary({
+        totalAmount: inv.totalAmount,
+        paidAmount: 0,
+        remainingAmount: inv.totalAmount,
+      });
+      form.setFieldsValue({ amount: inv.totalAmount });
+    } finally {
+      setLoadingInvoiceBalance(false);
     }
   };
 
@@ -149,7 +180,7 @@ export default function PaymentListView() {
       setIsCreateModalVisible(false);
       fetchPayments();
     } catch (err: any) {
-      message.error(err.message || 'Ghi nhận thanh toán thất bại');
+      message.error(err.response?.data?.message || err.message || 'Ghi nhận thanh toán thất bại');
     } finally {
       setSubmitting(false);
     }
@@ -291,13 +322,13 @@ export default function PaymentListView() {
       {/* Breadcrumb */}
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Tài chính & Cước</Breadcrumb.Item>
-        <Breadcrumb.Item>Quản lý Thanh toán</Breadcrumb.Item>
+        <Breadcrumb.Item>Tài chính & cước</Breadcrumb.Item>
+        <Breadcrumb.Item>Quản lý thanh toán</Breadcrumb.Item>
       </Breadcrumb>
 
       {/* Header */}
       <div className="page-header">
-        <h2 className="page-title">Quản lý Phiếu thu & Lịch sử Thanh toán</h2>
+        <h2 className="page-title">Quản lý phiếu thu & lịch sử thanh toán</h2>
         
         <div className="filter-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Input
@@ -386,7 +417,7 @@ export default function PaymentListView() {
       {/* Modal Ghi nhận thanh toán mới */}
       <Modal
         open={isCreateModalVisible}
-        title="Ghi nhận Phiếu thu / Thanh toán mới"
+        title="Ghi nhận phiếu thu / thanh toán mới"
         width={600}
         onCancel={() => setIsCreateModalVisible(false)}
         footer={[
@@ -406,7 +437,7 @@ export default function PaymentListView() {
       >
         <Form form={form} layout="vertical">
           <Form.Item 
-            label="Chọn Hóa đơn cần thu tiền" 
+            label="Chọn hóa đơn cần thu tiền" 
             name="invoiceId" 
             rules={[{ required: true, message: 'Vui lòng chọn hóa đơn!' }]}
           >
@@ -429,15 +460,73 @@ export default function PaymentListView() {
             </Select>
           </Form.Item>
 
+          {selectedInvoiceSummary && (
+            <div
+              style={{
+                backgroundColor: '#fafafa',
+                border: '1px solid #f0f0f0',
+                borderRadius: 6,
+                padding: '10px 14px',
+                marginBottom: 16,
+                fontSize: 13,
+              }}
+            >
+              <Row gutter={12}>
+                <Col span={8}>
+                  <div style={{ color: '#8c8c8c', fontSize: 12 }}>Tổng hóa đơn</div>
+                  <strong>{formatCurrency(selectedInvoiceSummary.totalAmount)}</strong>
+                </Col>
+                <Col span={8}>
+                  <div style={{ color: '#8c8c8c', fontSize: 12 }}>Đã thu trước đó</div>
+                  <strong style={{ color: '#52c41a' }}>{formatCurrency(selectedInvoiceSummary.paidAmount)}</strong>
+                </Col>
+                <Col span={8}>
+                  <div style={{ color: '#8c8c8c', fontSize: 12 }}>Còn phải thu</div>
+                  <strong style={{ color: '#f5222d' }}>
+                    {loadingInvoiceBalance ? 'Đang tải...' : formatCurrency(selectedInvoiceSummary.remainingAmount)}
+                  </strong>
+                </Col>
+              </Row>
+            </div>
+          )}
+
           <Row gutter={16}>
             <Col xs={24} sm={14}>
               <Form.Item 
                 label="Số tiền thu (VNĐ)" 
                 name="amount" 
-                rules={[{ required: true, message: 'Nhập số tiền thu!' }]}
+                rules={[
+                  { required: true, message: 'Nhập số tiền thu!' },
+                  {
+                    validator: (_, value) => {
+                      if (value === undefined || value === null || value === '') return Promise.resolve();
+                      const num = Number(value);
+                      if (num <= 0) return Promise.reject(new Error('Số tiền thu phải lớn hơn 0!'));
+                      if (selectedInvoiceSummary && num > selectedInvoiceSummary.remainingAmount) {
+                        return Promise.reject(
+                          new Error(`Vượt quá số tiền còn nợ (${formatCurrency(selectedInvoiceSummary.remainingAmount)})!`)
+                        );
+                      }
+                      return Promise.resolve();
+                    }
+                  }
+                ]}
+                extra={
+                  selectedInvoiceSummary && Number(watchedAmount) > 0 && Number(watchedAmount) <= selectedInvoiceSummary.remainingAmount ? (
+                    Number(watchedAmount) < selectedInvoiceSummary.remainingAmount ? (
+                      <span style={{ color: '#d46b08', fontSize: 12 }}>
+                        Thanh toán một phần — Còn nợ sau giao dịch:{' '}
+                        <strong>{formatCurrency(selectedInvoiceSummary.remainingAmount - Number(watchedAmount))}</strong>
+                      </span>
+                    ) : (
+                      <span style={{ color: '#52c41a', fontSize: 12 }}>
+                        Thanh toán đủ — Hóa đơn sẽ tự động gạch nợ (Đã thanh toán)
+                      </span>
+                    )
+                  ) : null
+                }
               >
                 <InputNumber 
-                  min={1000} 
                   style={{ width: '100%' }}
                   formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(v) => (v ? v.replace(/\$\s?|(,*)/g, '') : '') as any}
@@ -462,10 +551,26 @@ export default function PaymentListView() {
           </Row>
 
           <Form.Item 
-            label="Mã giao dịch ngân hàng / Số chứng từ" 
+            label="Mã giao dịch ngân hàng / số chứng từ" 
             name="referenceCode"
+            rules={
+              watchedMethod === PaymentMethod.CASH
+                ? []
+                : [{ required: true, message: 'Vui lòng nhập mã giao dịch / số chứng từ ngân hàng!' }]
+            }
+            extra={
+              watchedMethod === PaymentMethod.CASH
+                ? 'Không bắt buộc khi thu tiền mặt — nếu để trống hệ thống sẽ tự cấp mã phiếu thu.'
+                : 'Bắt buộc đối với Chuyển khoản / Thẻ để kế toán đối soát sao kê.'
+            }
           >
-            <Input placeholder="Ví dụ: VCB-98213891, UNC-0192..." />
+            <Input
+              placeholder={
+                watchedMethod === PaymentMethod.CASH
+                  ? 'Để trống để tự sinh mã phiếu thu (VD: PAY-30)...'
+                  : 'Ví dụ: VCB-98213891, UNC-0192...'
+              }
+            />
           </Form.Item>
 
           <Form.Item label="Ghi chú đối soát" name="notes">
@@ -477,7 +582,7 @@ export default function PaymentListView() {
       {/* Modal Chi tiết Biên lai Thanh toán */}
       <Modal 
         open={isReceiptModalVisible} 
-        title="Biên lai Thu tiền / Chứng từ Gạch nợ" 
+        title="Biên lai thu tiền / chứng từ gạch nợ" 
         footer={[
           <Button key="close" onClick={() => setIsReceiptModalVisible(false)}>
             Đóng

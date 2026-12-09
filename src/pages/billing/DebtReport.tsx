@@ -1,10 +1,10 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { 
-  Breadcrumb, 
-  Input, 
-  Button, 
-  Card, 
-  Table, 
+import {
+  Breadcrumb,
+  Input,
+  Button,
+  Card,
+  Table,
   Row,
   Col,
   Statistic,
@@ -13,8 +13,8 @@ import {
   Modal,
   Grid
 } from 'antd';
-import { 
-  SearchOutlined, 
+import {
+  SearchOutlined,
   MailOutlined,
   ReloadOutlined,
   AlertOutlined,
@@ -87,10 +87,10 @@ export default function DebtReportView() {
       const result = await invoiceService.triggerDunningJob();
       setDunningResult(result);
       setIsDunningModalOpen(true);
-      message.success('Đã hoàn tất tiến trình quét Dunning & nhắc nợ!');
+      message.success('Đã hoàn tất tiến trình quét và nhắc nợ tự động!');
       fetchDebtReport();
     } catch (err: any) {
-      message.error(err.message || 'Kích hoạt Dunning Job thất bại');
+      message.error(err.message || 'Kích hoạt quét nhắc nợ tự động thất bại');
     } finally {
       setDunningLoading(false);
     }
@@ -125,11 +125,11 @@ export default function DebtReportView() {
   }, [debts]);
 
   const columns = [
-    { 
-      title: 'Khách hàng', 
-      dataIndex: 'customerName', 
-      key: 'customerName', 
-      width: isMobile ? 200 : 250, 
+    {
+      title: 'Khách hàng',
+      dataIndex: 'customerName',
+      key: 'customerName',
+      width: isMobile ? 200 : 250,
       fixed: isMobile ? undefined : ('left' as const),
       render: (text: string, r: ICustomerDebt) => (
         <div>
@@ -138,11 +138,11 @@ export default function DebtReportView() {
         </div>
       )
     },
-    { 
-      title: 'Tổng công nợ', 
-      dataIndex: 'totalDebt', 
-      key: 'totalDebt', 
-      width: 150, 
+    {
+      title: 'Tổng công nợ',
+      dataIndex: 'totalDebt',
+      key: 'totalDebt',
+      width: 150,
       align: 'right' as const,
       render: (val: number) => (
         <strong style={{ color: '#f5222d', fontSize: 14 }}>
@@ -150,48 +150,48 @@ export default function DebtReportView() {
         </strong>
       )
     },
-    { 
-      title: 'Chưa tới hạn', 
-      dataIndex: 'notDue', 
-      key: 'notDue', 
-      width: 130, 
+    {
+      title: 'Chưa tới hạn',
+      dataIndex: 'notDue',
+      key: 'notDue',
+      width: 130,
       align: 'right' as const,
       render: (val: number) => <span style={{ color: '#595959' }}>{formatCurrency(val)}</span>
     },
-    { 
-      title: 'Phân tích tuổi nợ quá hạn', 
+    {
+      title: 'Phân tích tuổi nợ quá hạn',
       children: [
-        { 
-          title: '1-30 Ngày', 
-          dataIndex: 'overdue30', 
-          key: 'overdue30', 
-          width: 130, 
+        {
+          title: '1-30 Ngày',
+          dataIndex: 'overdue30',
+          key: 'overdue30',
+          width: 130,
           align: 'right' as const,
           render: (val: number) => <span style={{ color: '#faad14', fontWeight: 500 }}>{formatCurrency(val)}</span>
         },
-        { 
-          title: '31-60 Ngày', 
-          dataIndex: 'overdue60', 
-          key: 'overdue60', 
-          width: 130, 
+        {
+          title: '31-60 Ngày',
+          dataIndex: 'overdue60',
+          key: 'overdue60',
+          width: 130,
           align: 'right' as const,
           render: (val: number) => <span style={{ color: '#fa8c16', fontWeight: 500 }}>{formatCurrency(val)}</span>
         },
-        { 
-          title: 'Trên 60 Ngày', 
-          dataIndex: 'overdue90', 
-          key: 'overdue90', 
-          width: 130, 
+        {
+          title: 'Trên 60 Ngày',
+          dataIndex: 'overdue90',
+          key: 'overdue90',
+          width: 130,
           align: 'right' as const,
           render: (val: number) => <strong style={{ color: '#f5222d' }}>{formatCurrency(val)}</strong>
         }
       ]
     },
-    { 
-      title: 'Thao tác', 
-      key: 'actions', 
-      width: 140, 
-      align: 'center' as const, 
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 140,
+      align: 'center' as const,
       fixed: isMobile ? undefined : ('right' as const),
       render: (_: any, record: ICustomerDebt) => {
         const hasOverdue = (record.overdue30 + record.overdue60 + record.overdue90) > 0;
@@ -204,10 +204,10 @@ export default function DebtReportView() {
             cancelText="Hủy"
             disabled={!hasOverdue || !record.customerEmail}
           >
-            <Button 
-              type="primary" 
-              danger 
-              size="small" 
+            <Button
+              type="primary"
+              danger
+              size="small"
               loading={sendingId === record.customerId}
               disabled={!hasOverdue || !record.customerEmail}
               icon={<MailOutlined />}
@@ -225,14 +225,14 @@ export default function DebtReportView() {
       {/* Breadcrumb */}
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Tài chính & Cước</Breadcrumb.Item>
-        <Breadcrumb.Item>Báo cáo Công nợ</Breadcrumb.Item>
+        <Breadcrumb.Item>Tài chính & cước</Breadcrumb.Item>
+        <Breadcrumb.Item>Báo cáo công nợ</Breadcrumb.Item>
       </Breadcrumb>
 
       {/* Header */}
       <div className="page-header">
-        <h2 className="page-title">Báo cáo Phân tích Tuổi nợ Doanh nghiệp (Aging Report)</h2>
-        
+        <h2 className="page-title">Báo cáo phân tích tuổi nợ doanh nghiệp</h2>
+
         <div className="filter-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Input
             value={searchQuery}
@@ -245,8 +245,8 @@ export default function DebtReportView() {
 
           <Button icon={<ReloadOutlined />} onClick={fetchDebtReport}>Làm mới</Button>
           <Popconfirm
-            title="Chạy tiến trình Dunning & Nhắc nợ"
-            description="Hệ thống sẽ quét hóa đơn quá hạn, gửi email nhắc nợ và tự động tạm khóa (SUSPENDED) nếu bật Auto-Suspend. Tiếp tục?"
+            title="Quét và nhắc nợ tự động"
+            description="Hệ thống sẽ quét hóa đơn quá hạn, gửi email nhắc nợ và tự động tạm ngưng khách hàng nếu đã bật tự động tạm ngừng. Tiếp tục?"
             onConfirm={handleTriggerDunning}
             okText="Chạy ngay"
             cancelText="Hủy"
@@ -257,12 +257,12 @@ export default function DebtReportView() {
               loading={dunningLoading}
               style={{ backgroundColor: '#fa8c16', borderColor: '#fa8c16' }}
             >
-              Chạy Dunning Job
+              Quét & nhắc nợ tự động
             </Button>
           </Popconfirm>
-          <ExcelExportButton 
-            data={excelData} 
-            filename="Bao_cao_cong_no_khach_hang" 
+          <ExcelExportButton
+            data={excelData}
+            filename="Bao_cao_cong_no_khach_hang"
             sheetName="Công nợ"
             columnWidths={[{ wch: 25 }, { wch: 25 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }]}
           />
@@ -273,8 +273,8 @@ export default function DebtReportView() {
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} md={8}>
           <Card bordered={false} style={{ height: '100%' }}>
-            <Statistic 
-              title="Tổng công nợ toàn hệ thống" 
+            <Statistic
+              title="Tổng công nợ toàn hệ thống"
               value={stats.totalAll}
               formatter={(v) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(v))}
               valueStyle={{ color: '#f5222d', fontWeight: 700 }}
@@ -284,9 +284,9 @@ export default function DebtReportView() {
         </Col>
         <Col xs={24} md={8}>
           <Card bordered={false} style={{ height: '100%' }}>
-            <Statistic 
-              title="Công nợ trong hạn" 
-              value={stats.notDueTotal} 
+            <Statistic
+              title="Công nợ trong hạn"
+              value={stats.notDueTotal}
               formatter={(v) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(v))}
               valueStyle={{ color: '#1890ff', fontWeight: 600 }}
               prefix={<CheckCircleOutlined />}
@@ -295,9 +295,9 @@ export default function DebtReportView() {
         </Col>
         <Col xs={24} md={8}>
           <Card bordered={false} style={{ height: '100%' }}>
-            <Statistic 
-              title="Công nợ đã quá hạn (Cần thu hồi)" 
-              value={stats.overdueTotal} 
+            <Statistic
+              title="Công nợ đã quá hạn (Cần thu hồi)"
+              value={stats.overdueTotal}
               formatter={(v) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(v))}
               valueStyle={{ color: '#fa8c16', fontWeight: 700 }}
               prefix={<AlertOutlined />}
@@ -320,7 +320,7 @@ export default function DebtReportView() {
 
       <Modal
         open={isDunningModalOpen}
-        title="Kết quả Tiến trình Dunning & Nhắc nợ"
+        title="Kết quả quét & nhắc nợ tự động"
         width={640}
         onCancel={() => setIsDunningModalOpen(false)}
         footer={[
@@ -333,16 +333,16 @@ export default function DebtReportView() {
           <div>
             <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
               <Col xs={12} sm={6}>
-                <Statistic title="HĐ Quá hạn mới" value={dunningResult.overdueInvoicesCount} valueStyle={{ color: '#cf1322' }} />
+                <Statistic title="Hóa đơn quá hạn mới" value={dunningResult.overdueInvoicesCount} valueStyle={{ color: '#cf1322' }} />
               </Col>
               <Col xs={12} sm={6}>
                 <Statistic title="Email đã gửi" value={dunningResult.reminderEmailsSentCount} valueStyle={{ color: '#1890ff' }} />
               </Col>
               <Col xs={12} sm={6}>
-                <Statistic title="KH Tạm khóa" value={dunningResult.suspendedCustomersCount} valueStyle={{ color: '#fa8c16' }} />
+                <Statistic title="Khách hàng tạm khóa" value={dunningResult.suspendedCustomersCount} valueStyle={{ color: '#fa8c16' }} />
               </Col>
               <Col xs={12} sm={6}>
-                <Statistic title="Bỏ qua (Anti-spam)" value={dunningResult.skippedDueToAntiSpamCount} />
+                <Statistic title="Bỏ qua đã gửi hôm nay" value={dunningResult.skippedDueToAntiSpamCount} />
               </Col>
             </Row>
             {dunningResult.details && dunningResult.details.length > 0 && (

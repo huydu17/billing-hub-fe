@@ -188,7 +188,7 @@ export default function UserProfileView() {
             <Input size="large" placeholder="Nguyễn Văn A" />
           </Form.Item>
 
-          <Form.Item label="Địa chỉ Email" name="email">
+          <Form.Item label="Địa chỉ email" name="email">
             <Input size="large" disabled style={{ backgroundColor: '#f5f5f5' }} />
           </Form.Item>
 
@@ -199,13 +199,13 @@ export default function UserProfileView() {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item label="Chức danh / Vị trí" name="title">
+              <Form.Item label="Chức danh / vị trí" name="title">
                 <Input size="large" placeholder="Trưởng phòng, Chuyên viên..." />
               </Form.Item>
             </Col>
           </Row>
 
-          <Form.Item label="Địa chỉ văn phòng / Nhà" name="address">
+          <Form.Item label="Địa chỉ văn phòng / nhà" name="address">
             <Input size="large" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành phố..." />
           </Form.Item>
 
@@ -316,7 +316,7 @@ export default function UserProfileView() {
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Hồ sơ cá nhân & Cài đặt Bảo mật</h2>
+        <h2 className="page-title">Hồ sơ cá nhân & cài đặt bảo mật</h2>
       </div>
 
       <Spin spinning={loading}>

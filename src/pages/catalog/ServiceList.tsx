@@ -59,22 +59,22 @@ export default function ServiceListView() {
   const [filterStatus, setFilterStatus] = useState<string>('');
 
   // Data
-  const [services, setServices]       = useState<IService[]>([]);
-  const [loading, setLoading]         = useState(false);
+  const [services, setServices] = useState<IService[]>([]);
+  const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
 
   // Modal trạng thái
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [isEditMode, setIsEditMode]         = useState(false);
-  const [isViewMode, setIsViewMode]         = useState(false);
-  const [editingId, setEditingId]           = useState<string | undefined>(undefined);
-  const [submitting, setSubmitting]         = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isViewMode, setIsViewMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [submitting, setSubmitting] = useState(false);
 
   // Modal lịch sử giá
   const [isPriceHistoryVisible, setIsPriceHistoryVisible] = useState(false);
-  const [priceHistory, setPriceHistory]                   = useState<IServicePriceHistory[]>([]);
-  const [priceHistoryLoading, setPriceHistoryLoading]     = useState(false);
+  const [priceHistory, setPriceHistory] = useState<IServicePriceHistory[]>([]);
+  const [priceHistoryLoading, setPriceHistoryLoading] = useState(false);
   const [priceHistoryServiceName, setPriceHistoryServiceName] = useState('');
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ export default function ServiceListView() {
       const matchSearch = !q || s.name.toLowerCase().includes(q);
       const matchStatus =
         !filterStatus ||
-        (filterStatus === 'ACTIVE'   &&  s.isActive) ||
+        (filterStatus === 'ACTIVE' && s.isActive) ||
         (filterStatus === 'INACTIVE' && !s.isActive);
       return matchSearch && matchStatus;
     });
@@ -110,15 +110,15 @@ export default function ServiceListView() {
 
   const excelData = useMemo(() =>
     filteredServices.map((s, i) => ({
-      'STT':           i + 1,
-      'Tên dịch vụ':  s.name,
-      'Mô tả':        s.description || '',
-      'Giá cơ bản':   s.price,
+      'STT': i + 1,
+      'Tên dịch vụ': s.name,
+      'Mô tả': s.description || '',
+      'Giá cơ bản': s.price,
       'Thuế suất (%)': s.taxRate,
-      'Trạng thái':   s.isActive ? 'Đang kinh doanh' : 'Ngừng kinh doanh',
-      'Ngày tạo':     formatDate(s.createdAt),
+      'Trạng thái': s.isActive ? 'Đang kinh doanh' : 'Ngừng kinh doanh',
+      'Ngày tạo': formatDate(s.createdAt),
     })),
-  [filteredServices]);
+    [filteredServices]);
 
   // ── Modal helpers ───────────────────────────────────────────────────────────
 
@@ -136,11 +136,11 @@ export default function ServiceListView() {
     setIsViewMode(false);
     setEditingId(record.id);
     form.setFieldsValue({
-      name:        record.name,
+      name: record.name,
       description: record.description,
-      price:       record.price,
-      taxRate:     record.taxRate,
-      isActive:    record.isActive,
+      price: record.price,
+      taxRate: record.taxRate,
+      isActive: record.isActive,
     });
     setIsModalVisible(true);
   };
@@ -150,11 +150,11 @@ export default function ServiceListView() {
     setIsEditMode(false);
     setEditingId(record.id);
     form.setFieldsValue({
-      name:        record.name,
+      name: record.name,
       description: record.description,
-      price:       record.price,
-      taxRate:     record.taxRate,
-      isActive:    record.isActive,
+      price: record.price,
+      taxRate: record.taxRate,
+      isActive: record.isActive,
     });
     setIsModalVisible(true);
   };
@@ -177,11 +177,11 @@ export default function ServiceListView() {
     try {
       setSubmitting(true);
       const payload: ServiceCreatePayload | ServiceUpdatePayload = {
-        name:        values.name,
+        name: values.name,
         description: values.description,
-        price:       Number(values.price),
-        taxRate:     Number(values.taxRate),
-        isActive:    values.isActive ?? true,
+        price: Number(values.price),
+        taxRate: Number(values.taxRate),
+        isActive: values.isActive ?? true,
       };
 
       if (isEditMode && editingId) {
@@ -205,11 +205,11 @@ export default function ServiceListView() {
   const handleToggleStatus = async (record: IService, checked: boolean) => {
     try {
       const payload: ServiceUpdatePayload = {
-        name:        record.name,
+        name: record.name,
         description: record.description,
-        price:       record.price,
-        taxRate:     record.taxRate,
-        isActive:    checked,
+        price: record.price,
+        taxRate: record.taxRate,
+        isActive: checked,
       };
       const updated = await catalogService.updateService(record.id, payload);
       setServices(prev => prev.map(s => s.id === record.id ? updated : s));
@@ -237,11 +237,11 @@ export default function ServiceListView() {
         // Backend không có DELETE /services -> thông báo ngừng kinh doanh thay thế
         try {
           const updated = await catalogService.updateService(record.id, {
-            name:        record.name,
+            name: record.name,
             description: record.description,
-            price:       record.price,
-            taxRate:     record.taxRate,
-            isActive:    false,
+            price: record.price,
+            taxRate: record.taxRate,
+            isActive: false,
           });
           setServices(prev => prev.map(s => s.id === record.id ? updated : s));
           message.success(`Đã ngừng kinh doanh dịch vụ: ${record.name}`);
@@ -273,17 +273,17 @@ export default function ServiceListView() {
     const results = await Promise.allSettled(
       data.map(row =>
         catalogService.createService({
-          name:        row['Tên dịch vụ'] || '',
+          name: row['Tên dịch vụ'] || '',
           description: row['Mô tả'] || '',
-          price:       Number(row['Giá cơ bản']) || 0,
-          taxRate:     Number(row['Thuế suất (%)'] ?? row['Thuế suất']) || 10,
-          isActive:    true,
+          price: Number(row['Giá cơ bản']) || 0,
+          taxRate: Number(row['Thuế suất (%)'] ?? row['Thuế suất']) || 10,
+          isActive: true,
         })
       )
     );
 
     const succeeded = results.filter(r => r.status === 'fulfilled').map(r => (r as PromiseFulfilledResult<IService>).value);
-    const failed    = results.filter(r => r.status === 'rejected').length;
+    const failed = results.filter(r => r.status === 'rejected').length;
 
     if (succeeded.length > 0) {
       setServices(prev => [...succeeded, ...prev]);
@@ -442,12 +442,12 @@ export default function ServiceListView() {
     <div className="page-container">
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Quản lý Dịch vụ</Breadcrumb.Item>
-        <Breadcrumb.Item>Bảng giá & Danh mục</Breadcrumb.Item>
+        <Breadcrumb.Item>Quản lý dịch vụ</Breadcrumb.Item>
+        <Breadcrumb.Item>Bảng giá & danh mục</Breadcrumb.Item>
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Quản lý Dịch vụ & Bảng giá</h2>
+        <h2 className="page-title">Quản lý dịch vụ & bảng giá</h2>
 
         <div className="filter-actions">
           <Input
@@ -488,7 +488,7 @@ export default function ServiceListView() {
               ]}
             />
             <Button type="primary" onClick={openAdd} icon={<PlusOutlined />}>
-              Thêm Dịch vụ
+              Thêm dịch vụ
             </Button>
           </div>
         </div>
@@ -527,9 +527,9 @@ export default function ServiceListView() {
       <Modal
         open={isModalVisible}
         title={
-          isEditMode ? 'Chỉnh sửa Dịch vụ'
-          : isViewMode ? 'Chi tiết Dịch vụ'
-          : 'Thêm Dịch vụ mới'
+          isEditMode ? 'Chỉnh sửa dịch vụ'
+            : isViewMode ? 'Chi tiết dịch vụ'
+              : 'Thêm dịch vụ mới'
         }
         width={580}
         centered

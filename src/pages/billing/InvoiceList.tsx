@@ -77,7 +77,7 @@ export default function InvoiceListView() {
   // Tính nháp số tiền
   const [calcSubtotal, setCalcSubtotal] = useState(0);
   const [calcDiscount, setCalcDiscount] = useState(0);
-  const [calcTaxRate, setCalcTaxRate] = useState(10);
+  const [calcTaxAmountTotal, setCalcTaxAmountTotal] = useState(0);
 
   // --- HELPERS ---
   const formatCurrency = (val: number) => {
@@ -173,7 +173,7 @@ export default function InvoiceListView() {
 
     setCalcSubtotal(0);
     setCalcDiscount(0);
-    setCalcTaxRate(10);
+    setCalcTaxAmountTotal(0);
     setIsModalVisible(true);
     loadModalData();
   };
@@ -196,6 +196,7 @@ export default function InvoiceListView() {
         ...items[index],
         serviceId: srv.id,
         unitPrice: srv.price || 0,
+        taxRate: srv.taxRate ?? 10,
         quantity: items[index]?.quantity || 1
       };
       form.setFieldsValue({ items });
@@ -205,15 +206,27 @@ export default function InvoiceListView() {
 
   const recalcAmounts = () => {
     const items = form.getFieldValue('items') || [];
+    const disc = Math.max(0, Number(form.getFieldValue('discount')) || 0);
     let sub = 0;
     items.forEach((it: any) => {
       const q = Number(it?.quantity) || 0;
       const p = Number(it?.unitPrice) || 0;
       sub += q * p;
     });
+    const effectiveDisc = Math.min(disc, sub);
+    const ratio = sub > 0 ? Math.max(0, sub - effectiveDisc) / sub : 0;
+    let taxSum = 0;
+    items.forEach((it: any) => {
+      const q = Number(it?.quantity) || 0;
+      const p = Number(it?.unitPrice) || 0;
+      const srv = services.find(s => String(s.id) === String(it?.serviceId));
+      const tr = srv?.taxRate ?? (it?.taxRate !== undefined && it?.taxRate !== null ? Number(it.taxRate) : 10);
+      const lineTaxable = q * p * ratio;
+      taxSum += Math.round((lineTaxable * tr) / 100);
+    });
     setCalcSubtotal(sub);
-    setCalcDiscount(Number(form.getFieldValue('discount')) || 0);
-    setCalcTaxRate(Number(form.getFieldValue('taxRate')) ?? 10);
+    setCalcDiscount(effectiveDisc);
+    setCalcTaxAmountTotal(taxSum);
   };
 
   const handleCreateInvoice = async () => {
@@ -236,6 +249,7 @@ export default function InvoiceListView() {
             description: matchedService?.name || 'Dịch vụ',
             quantity: Number(it.quantity) || 1,
             unitPrice: Number(it.unitPrice) || 0,
+            taxRate: it.taxRate !== undefined && it.taxRate !== null ? Number(it.taxRate) : (matchedService?.taxRate ?? 10),
           };
         })
       };
@@ -321,7 +335,7 @@ export default function InvoiceListView() {
   }, [invoices]);
 
   const calcTaxable = Math.max(0, calcSubtotal - calcDiscount);
-  const calcTaxAmount = (calcTaxable * calcTaxRate) / 100;
+  const calcTaxAmount = calcTaxAmountTotal;
   const calcTotalAmount = calcTaxable + calcTaxAmount;
 
   // --- TABLE COLUMNS ---
@@ -455,13 +469,13 @@ export default function InvoiceListView() {
       {/* Breadcrumb */}
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Tài chính & Cước</Breadcrumb.Item>
-        <Breadcrumb.Item>Quản lý Hóa đơn</Breadcrumb.Item>
+        <Breadcrumb.Item>Tài chính & cước</Breadcrumb.Item>
+        <Breadcrumb.Item>Quản lý hóa đơn</Breadcrumb.Item>
       </Breadcrumb>
 
       {/* Page Header */}
       <div className="page-header">
-        <h2 className="page-title">Quản lý Hóa đơn & Cước phí</h2>
+        <h2 className="page-title">Quản lý hóa đơn & cước phí</h2>
         
         <div className="filter-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Input
@@ -527,7 +541,7 @@ export default function InvoiceListView() {
       {/* Modal Lập hóa đơn mới */}
       <Modal
         open={isModalVisible}
-        title="Lập Hóa đơn Cước phí mới"
+        title="Lập hóa đơn cước phí mới"
         width={920}
         onCancel={() => setIsModalVisible(false)}
         footer={[
@@ -611,10 +625,11 @@ export default function InvoiceListView() {
             }}
           >
             <Row gutter={8} align="middle">
-              <Col span={11}>Dịch vụ đang kinh doanh *</Col>
+              <Col span={9}>Dịch vụ đang kinh doanh *</Col>
               <Col span={3} style={{ textAlign: 'center' }}>Số lượng *</Col>
-              <Col span={5} style={{ textAlign: 'right' }}>Đơn giá (VNĐ) *</Col>
-              <Col span={4} style={{ textAlign: 'right' }}>Thành tiền</Col>
+              <Col span={4} style={{ textAlign: 'right' }}>Đơn giá (VNĐ) *</Col>
+              <Col span={3} style={{ textAlign: 'center' }}>VAT (%)</Col>
+              <Col span={4} style={{ textAlign: 'right' }}>Tiền hàng</Col>
               <Col span={1}></Col>
             </Row>
           </div>
@@ -637,7 +652,7 @@ export default function InvoiceListView() {
 
                   return (
                     <Row gutter={8} key={key} align="middle" style={{ marginBottom: 10, padding: '0 10px' }}>
-                      <Col span={11}>
+                      <Col span={9}>
                         <Form.Item
                           {...restField}
                           name={[name, 'serviceId']}
@@ -671,7 +686,7 @@ export default function InvoiceListView() {
                           <InputNumber min={1} style={{ width: '100%' }} placeholder="SL" />
                         </Form.Item>
                       </Col>
-                      <Col span={5}>
+                      <Col span={4}>
                         <Form.Item
                           {...restField}
                           name={[name, 'unitPrice']}
@@ -686,6 +701,17 @@ export default function InvoiceListView() {
                             placeholder="Đơn giá" 
                           />
                         </Form.Item>
+                      </Col>
+                      <Col span={3} style={{ textAlign: 'center' }}>
+                        {(() => {
+                          const matchedSrv = services.find(s => String(s.id) === String(currentRow.serviceId));
+                          const vat = matchedSrv?.taxRate ?? currentRow.taxRate;
+                          return vat !== undefined && vat !== null ? (
+                            <Tag color="blue" style={{ margin: 0 }}>{vat}%</Tag>
+                          ) : (
+                            <span style={{ color: '#bfbfbf' }}>-</span>
+                          );
+                        })()}
                       </Col>
                       <Col span={4} style={{ textAlign: 'right', fontWeight: 600, color: '#262626', fontSize: 13 }}>
                         {formatCurrency(lineTotal)}
@@ -738,30 +764,25 @@ export default function InvoiceListView() {
             <Col xs={24} md={11}>
               <div style={{ backgroundColor: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8, padding: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span>Tiền hàng:</span>
+                  <span style={{ color: '#595959' }}>Tổng tiền hàng (chưa VAT):</span>
                   <strong>{formatCurrency(calcSubtotal)}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
-                  <span>Chiết khấu (VNĐ):</span>
+                  <span style={{ color: '#595959' }}>Chiết khấu (VNĐ):</span>
                   <Form.Item name="discount" noStyle>
                     <InputNumber
                       min={0}
+                      max={calcSubtotal}
                       size="small"
-                      style={{ width: 130 }}
+                      style={{ width: 140, textAlign: 'right' }}
                       formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                       parser={(v) => (v ? Number(v.replace(/[^\d]/g, '')) : 0) as any}
                     />
                   </Form.Item>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
-                  <span>Thuế VAT (%):</span>
-                  <Form.Item name="taxRate" noStyle>
-                    <InputNumber min={0} max={100} size="small" style={{ width: 130 }} />
-                  </Form.Item>
-                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span>Tiền thuế:</span>
-                  <span>{formatCurrency(calcTaxAmount)}</span>
+                  <span style={{ color: '#595959' }}>Tổng tiền thuế VAT:</span>
+                  <strong style={{ fontWeight: 500 }}>{formatCurrency(calcTaxAmount)}</strong>
                 </div>
                 <Divider style={{ margin: '10px 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
@@ -777,7 +798,7 @@ export default function InvoiceListView() {
       {/* Modal Chốt cước tự động (Auto-Invoicing Batch) */}
       <Modal
         open={isAutoBillingOpen}
-        title="Kích hoạt Chốt cước Tự động (Auto-Invoicing)"
+        title="Kích hoạt chốt cước tự động"
         width={680}
         onCancel={() => setIsAutoBillingOpen(false)}
         footer={[
@@ -800,13 +821,13 @@ export default function InvoiceListView() {
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Hệ thống sẽ quét toàn bộ Thuê bao (Subscriptions) đang ACTIVE có ngày chốt cước (next_bill_date) nhỏ hơn hoặc bằng ngày chọn, tự động sinh hóa đơn và cập nhật chu kỳ tiếp theo."
+          message="Hệ thống sẽ quét toàn bộ thuê bao đang hoạt động có ngày chốt cước nhỏ hơn hoặc bằng ngày chọn, tự động sinh hóa đơn và cập nhật chu kỳ tiếp theo."
         />
 
         <Row gutter={16} align="middle" style={{ marginBottom: 16 }}>
           <Col span={12}>
             <label style={{ display: 'block', marginBottom: 6, fontWeight: 500 }}>
-              Ngày chốt cước (As-of Date):
+              Ngày chốt cước:
             </label>
             <Input
               type="date"
@@ -822,11 +843,11 @@ export default function InvoiceListView() {
               <Switch
                 checked={autoIssueEnabled}
                 onChange={setAutoIssueEnabled}
-                checkedChildren="ISSUED"
-                unCheckedChildren="DRAFT"
+                checkedChildren="Phát hành"
+                unCheckedChildren="Bản nháp"
               />
               <span style={{ color: '#595959', fontSize: 13 }}>
-                {autoIssueEnabled ? 'Phát hành & gửi email PDF ngay' : 'Tạo bản nháp (DRAFT) để kế toán duyệt'}
+                {autoIssueEnabled ? 'Phát hành & gửi email PDF ngay' : 'Tạo bản nháp để kế toán duyệt'}
               </span>
             </Space>
           </Col>

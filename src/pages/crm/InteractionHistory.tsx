@@ -1,26 +1,26 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { 
-  Breadcrumb, 
-  Input, 
-  DatePicker, 
-  Select, 
-  Button, 
-  Card, 
-  Table, 
-  Tag, 
-  Row, 
-  Col, 
-  Modal, 
-  Form, 
-  Avatar, 
-  message 
+import {
+  Breadcrumb,
+  Input,
+  DatePicker,
+  Select,
+  Button,
+  Card,
+  Table,
+  Tag,
+  Row,
+  Col,
+  Modal,
+  Form,
+  Avatar,
+  message
 } from 'antd';
-import { 
-  SearchOutlined, 
-  PlusOutlined, 
-  PhoneOutlined, 
-  TeamOutlined, 
-  MailOutlined, 
+import {
+  SearchOutlined,
+  PlusOutlined,
+  PhoneOutlined,
+  TeamOutlined,
+  MailOutlined,
   ToolOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
@@ -41,7 +41,7 @@ export default function InteractionHistoryView() {
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
   const [customers, setCustomers] = useState<ICustomer[]>([]);
 
@@ -159,10 +159,10 @@ export default function InteractionHistoryView() {
   };
 
   const columns = [
-    { 
-      title: 'Thời gian', 
-      dataIndex: 'createdAt', 
-      key: 'createdAt', 
+    {
+      title: 'Thời gian',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
       width: '14%',
       render: (val: string) => {
         if (!val) return '—';
@@ -175,9 +175,9 @@ export default function InteractionHistoryView() {
         );
       }
     },
-    { 
-      title: 'Khách hàng', 
-      key: 'customer', 
+    {
+      title: 'Khách hàng',
+      key: 'customer',
       width: '22%',
       render: (_: any, record: CustomerActivity) => (
         <div>
@@ -188,29 +188,29 @@ export default function InteractionHistoryView() {
         </div>
       )
     },
-    { 
-      title: 'Phân loại', 
-      dataIndex: 'action', 
-      key: 'action', 
+    {
+      title: 'Phân loại',
+      dataIndex: 'action',
+      key: 'action',
       width: '16%',
       render: (action: string) => (
-        <Tag 
-          color={getTypeColor(action)} 
+        <Tag
+          color={getTypeColor(action)}
           style={{ minWidth: 90, textAlign: 'center' }}
           icon={
-            action === 'CALL' ? <PhoneOutlined /> : 
-            action === 'MEETING' ? <TeamOutlined /> : 
-            action === 'EMAIL' ? <MailOutlined /> : <ToolOutlined />
+            action === 'CALL' ? <PhoneOutlined /> :
+              action === 'MEETING' ? <TeamOutlined /> :
+                action === 'EMAIL' ? <MailOutlined /> : <ToolOutlined />
           }
         >
           {getActionLabel(action)}
         </Tag>
       )
     },
-    { 
-      title: 'Nội dung trao đổi / Ghi chú', 
-      dataIndex: 'notes', 
-      key: 'notes', 
+    {
+      title: 'Nội dung trao đổi / Ghi chú',
+      dataIndex: 'notes',
+      key: 'notes',
       width: '32%',
       render: (notes: string) => (
         <p style={{ margin: 0, fontSize: 13, color: '#595959', whiteSpace: 'pre-wrap' }}>
@@ -218,9 +218,9 @@ export default function InteractionHistoryView() {
         </p>
       )
     },
-    { 
-      title: 'Người thực hiện', 
-      key: 'user', 
+    {
+      title: 'Người thực hiện',
+      key: 'user',
       width: '16%',
       render: (_: any, record: CustomerActivity) => {
         const name = record.user ? `${record.user.firstName || ''} ${record.user.lastName || ''}`.trim() : 'Hệ thống';
@@ -238,13 +238,13 @@ export default function InteractionHistoryView() {
     <div className="page-container">
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Khách hàng (CRM)</Breadcrumb.Item>
-        <Breadcrumb.Item>Lịch sử Tương tác</Breadcrumb.Item>
+        <Breadcrumb.Item>Khách hàng</Breadcrumb.Item>
+        <Breadcrumb.Item>Lịch sử tương tác</Breadcrumb.Item>
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Lịch sử Tương tác</h2>
-        
+        <h2 className="page-title">Lịch sử tương tác</h2>
+
         <div className="filter-actions">
           <Input
             value={searchQuery}
@@ -255,11 +255,11 @@ export default function InteractionHistoryView() {
             prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
           />
 
-          <RangePicker 
-            value={dateRange} 
-            onChange={setDateRange} 
-            style={{ width: 260 }} 
-            placeholder={['Từ ngày', 'Đến ngày']} 
+          <RangePicker
+            value={dateRange}
+            onChange={setDateRange}
+            style={{ width: 260 }}
+            placeholder={['Từ ngày', 'Đến ngày']}
           />
 
           <Select value={filterType} onChange={val => setFilterType(val || '')} placeholder="Loại tương tác" style={{ width: 160 }} allowClear>
@@ -277,14 +277,14 @@ export default function InteractionHistoryView() {
             <Button icon={<ReloadOutlined />} onClick={loadData} loading={loading}>
               Làm mới
             </Button>
-            <ExcelExportButton 
-              data={excelData} 
-              filename="Lich_su_tuong_tac" 
+            <ExcelExportButton
+              data={excelData}
+              filename="Lich_su_tuong_tac"
               sheetName="Tương tác"
               columnWidths={[{ wch: 18 }, { wch: 30 }, { wch: 18 }, { wch: 45 }, { wch: 22 }]}
             />
             <Button type="primary" onClick={showAddModal} icon={<PlusOutlined />}>
-              Ghi nhận Tương tác
+              Ghi nhận tương tác
             </Button>
           </div>
         </div>
@@ -304,7 +304,7 @@ export default function InteractionHistoryView() {
       {/* Modal Thêm Tương tác */}
       <Modal
         open={isAddModalVisible}
-        title="Ghi nhận Tương tác mới"
+        title="Ghi nhận tương tác mới"
         okText="Lưu lại"
         cancelText="Hủy"
         confirmLoading={submitting}
@@ -312,16 +312,16 @@ export default function InteractionHistoryView() {
         onCancel={() => setIsAddModalVisible(false)}
       >
         <Form form={form} layout="vertical">
-          <Form.Item 
-            label="Khách hàng" 
-            name="customerId" 
+          <Form.Item
+            label="Khách hàng"
+            name="customerId"
             rules={[{ required: true, message: 'Vui lòng chọn khách hàng!' }]}
           >
-            <Select 
-              placeholder="Chọn khách hàng..." 
-              showSearch 
+            <Select
+              placeholder="Chọn khách hàng..."
+              showSearch
               optionFilterProp="children"
-              filterOption={(input, option) => 
+              filterOption={(input, option) =>
                 (option?.children as unknown as string || '').toLowerCase().includes(input.toLowerCase())
               }
             >
@@ -343,12 +343,12 @@ export default function InteractionHistoryView() {
               })}
             </Select>
           </Form.Item>
-          
+
           <Row gutter={16}>
             <Col span={24}>
-              <Form.Item 
-                label="Loại tương tác" 
-                name="action" 
+              <Form.Item
+                label="Loại tương tác"
+                name="action"
                 rules={[{ required: true, message: 'Vui lòng chọn loại tương tác!' }]}
               >
                 <Select placeholder="Chọn loại...">
@@ -361,8 +361,8 @@ export default function InteractionHistoryView() {
             </Col>
           </Row>
 
-          <Form.Item 
-            label="Nội dung trao đổi / Kết quả" 
+          <Form.Item
+            label="Nội dung trao đổi / kết quả"
             name="notes"
             rules={[{ required: true, message: 'Vui lòng nhập nội dung trao đổi!' }]}
           >

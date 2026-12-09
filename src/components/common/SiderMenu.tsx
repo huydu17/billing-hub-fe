@@ -27,7 +27,7 @@ interface SiderMenuProps {
 export default function SiderMenu({ onNavigate }: SiderMenuProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
 
   const roleName = (user?.roleName || '').toUpperCase();
   const isAdmin = roleName === 'ADMIN' || roleName === 'SYSADMIN' || roleName === 'ROLE_ADMIN';
@@ -59,56 +59,56 @@ export default function SiderMenu({ onNavigate }: SiderMenuProps) {
     {
       key: 'crm',
       icon: <TeamOutlined />,
-      label: 'Khách hàng (CRM)',
+      label: 'Khách hàng',
       children: [
         {
           key: 'crm/customers',
           icon: <ContactsOutlined />,
-          label: 'Quản lý Khách hàng',
+          label: 'Quản lý khách hàng',
         },
         {
           key: 'crm/subscriptions',
           icon: <FileProtectOutlined />,
-          label: 'Quản lý Thuê bao',
+          label: 'Quản lý thuê bao',
         },
         // Kế toán không cần xem lịch sử tương tác chăm sóc khách hàng
         !isAccountant ? {
           key: 'crm/interactions',
           icon: <HistoryOutlined />,
-          label: 'Lịch sử Tương tác',
+          label: 'Lịch sử tương tác',
         } : null,
       ].filter(Boolean),
     },
     {
       key: 'billing',
       icon: <FileTextOutlined />,
-      label: 'Tài chính & Cước',
+      label: 'Tài chính & cước',
       children: [
         {
           key: 'billing/invoices',
           icon: <ProfileOutlined />,
-          label: 'Quản lý Hóa đơn',
+          label: 'Quản lý hóa đơn',
         },
         // Sale không cần can thiệp xác nhận thanh toán tiền về
         !isSale ? {
           key: 'billing/payments',
           icon: <DollarCircleOutlined />,
-          label: 'Quản lý Thanh toán',
+          label: 'Quản lý thanh toán',
         } : null,
         {
           key: 'billing/debts',
           icon: <AccountBookOutlined />,
-          label: 'Báo cáo Công nợ',
+          label: 'Báo cáo công nợ',
         },
       ].filter(Boolean),
     },
     {
       key: 'catalog/services',
       icon: <AppstoreOutlined />,
-      label: 'Quản lý Dịch vụ',
+      label: 'Quản lý dịch vụ',
     },
-    // Khối menu Hệ thống: Chỉ hiển thị cho Quản trị viên (ADMIN / MANAGER)
-    (isAdmin || isManager) ? {
+    // Khối menu Hệ thống: Hiển thị dựa trên quyền từ Backend (hoặc ADMIN / MANAGER)
+    (isAdmin || isManager || hasPermission(['sys_audit', 'AUDIT:SYSTEM']) || hasPermission(['sys_setting', 'SETTING:SYSTEM'])) ? {
       key: 'system',
       icon: <SettingOutlined />,
       label: 'Hệ thống',
@@ -117,17 +117,17 @@ export default function SiderMenu({ onNavigate }: SiderMenuProps) {
         isAdmin ? {
           key: 'system/users',
           icon: <UsergroupAddOutlined />,
-          label: 'Nhân viên & Phân quyền',
+          label: 'Nhân viên & phân quyền',
         } : null,
-        {
+        (isAdmin || isManager || hasPermission(['sys_audit', 'AUDIT:SYSTEM'])) ? {
           key: 'system/audit-logs',
           icon: <SafetyCertificateOutlined />,
-          label: 'Nhật ký Hoạt động',
-        },
-        isAdmin ? {
+          label: 'Nhật ký hoạt động',
+        } : null,
+        (isAdmin || hasPermission(['sys_setting', 'SETTING:SYSTEM'])) ? {
           key: 'system/settings',
           icon: <ControlOutlined />,
-          label: 'Cấu hình Hệ thống',
+          label: 'Cấu hình hệ thống',
         } : null,
       ].filter(Boolean),
     } : null,

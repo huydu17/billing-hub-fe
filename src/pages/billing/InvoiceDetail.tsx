@@ -119,6 +119,28 @@ export default function InvoiceDetailView() {
     }
   };
 
+  const getStatusColor = (status: InvoiceStatus) => {
+    switch (status) {
+      case InvoiceStatus.PAID: return 'green';
+      case InvoiceStatus.ISSUED: return 'blue';
+      case InvoiceStatus.OVERDUE: return 'red';
+      case InvoiceStatus.DRAFT: return 'orange';
+      case InvoiceStatus.CANCELLED: return 'default';
+      default: return 'default';
+    }
+  };
+
+  const getStatusLabel = (status: InvoiceStatus) => {
+    switch (status) {
+      case InvoiceStatus.PAID: return 'Đã thanh toán';
+      case InvoiceStatus.ISSUED: return 'Đã phát hành';
+      case InvoiceStatus.OVERDUE: return 'Quá hạn';
+      case InvoiceStatus.DRAFT: return 'Bản nháp (Chưa phát hành)';
+      case InvoiceStatus.CANCELLED: return 'Đã hủy';
+      default: return status;
+    }
+  };
+
   if (loading || !invoice) {
     return (
       <div className="page-container" style={{ textAlign: 'center', padding: '80px 0' }}>
@@ -133,8 +155,8 @@ export default function InvoiceDetailView() {
       <div className="breadcrumb-print-hide">
         <Breadcrumb className="page-breadcrumb">
           <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-          <Breadcrumb.Item>Tài chính & Cước</Breadcrumb.Item>
-          <Breadcrumb.Item><Link to="/billing/invoices">Danh sách Hóa đơn</Link></Breadcrumb.Item>
+          <Breadcrumb.Item>Tài chính & cước</Breadcrumb.Item>
+          <Breadcrumb.Item><Link to="/billing/invoices">Danh sách hóa đơn</Link></Breadcrumb.Item>
           <Breadcrumb.Item>Hóa đơn #{invoice.invoiceNumber}</Breadcrumb.Item>
         </Breadcrumb>
       </div>
@@ -236,29 +258,64 @@ export default function InvoiceDetailView() {
           </div>
         )}
         {invoice.status === InvoiceStatus.DRAFT && (
-          <div 
+          <div
             style={{
               position: 'absolute',
-              top: '50%',
+              top: '48%',
               left: '50%',
-              transform: 'translate(-50%, -50%) rotate(-30deg)',
-              fontSize: 70,
+              transform: 'translate(-50%, -50%) rotate(-28deg)',
+              fontSize: 64,
               fontWeight: 900,
-              opacity: 0.08,
+              opacity: 0.15,
               pointerEvents: 'none',
               whiteSpace: 'nowrap',
               zIndex: 0,
-              color: '#8c8c8c'
+              color: '#fa8c16',
+              border: '6px solid #fa8c16',
+              padding: '8px 28px',
+              borderRadius: 12,
+              letterSpacing: 4
             }}
           >
             BẢN NHÁP
           </div>
         )}
-        
+        {invoice.status === InvoiceStatus.CANCELLED && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '48%',
+              left: '50%',
+              transform: 'translate(-50%, -50%) rotate(-28deg)',
+              fontSize: 64,
+              fontWeight: 900,
+              opacity: 0.15,
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
+              zIndex: 0,
+              color: '#f5222d',
+              border: '6px solid #f5222d',
+              padding: '8px 28px',
+              borderRadius: 12,
+              letterSpacing: 4
+            }}
+          >
+            ĐÃ HỦY
+          </div>
+        )}
+
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
           <div className="invoice-header-left">
-            <h2 style={{ color: '#1890ff', fontWeight: 800, marginBottom: 8, letterSpacing: 1 }}>BILLING HUB</h2>
+            {companySettings?.logoUrl ? (
+              <img
+                src={companySettings.logoUrl}
+                alt="Company Logo"
+                style={{ maxHeight: 48, maxWidth: 180, objectFit: 'contain', marginBottom: 8, display: 'block' }}
+              />
+            ) : (
+              <h2 style={{ color: '#1890ff', fontWeight: 800, marginBottom: 8, letterSpacing: 1 }}>BILLING HUB</h2>
+            )}
             <div style={{ fontSize: 13, lineHeight: 1.6, color: '#595959' }}>
               <strong>{companySettings?.companyName || 'TỔNG CÔNG TY DỊCH VỤ VIỄN THÔNG & ĐIỆN TOÁN'}</strong><br />
               {companySettings?.address || 'Tòa nhà Công nghệ số, Quận Cầu Giấy, Hà Nội'}<br />
@@ -267,18 +324,24 @@ export default function InvoiceDetailView() {
             </div>
           </div>
           <div className="invoice-header-right" style={{ textAlign: 'right' }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: '#262626', marginBottom: 12 }}>HÓA ĐƠN CƯỚC PHÍ DỊCH VỤ</h1>
+            <h1 style={{ fontSize: 21, fontWeight: 700, color: invoice.status === InvoiceStatus.DRAFT ? '#d46b08' : '#262626', marginBottom: 10 }}>
+              {invoice.status === InvoiceStatus.DRAFT ? 'HÓA ĐƠN NHÁP (CHƯA PHÁT HÀNH)' : 'HÓA ĐƠN CƯỚC PHÍ DỊCH VỤ'}
+            </h1>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
               <div>
                 <span style={{ color: '#8c8c8c' }}>Số hóa đơn: </span>
                 <strong style={{ color: '#1890ff', fontSize: 15 }}>{invoice.invoiceNumber}</strong>
               </div>
               <div>
+                <span style={{ color: '#8c8c8c' }}>Trạng thái: </span>
+                <Tag color={getStatusColor(invoice.status)} style={{ margin: 0 }}>{getStatusLabel(invoice.status)}</Tag>
+              </div>
+              <div>
                 <span style={{ color: '#8c8c8c' }}>Kỳ cước: </span>
                 <strong style={{ color: '#262626' }}>{invoice.billingPeriod}</strong>
               </div>
               <div>
-                <span style={{ color: '#8c8c8c' }}>Ngày phát hành: </span>
+                <span style={{ color: '#8c8c8c' }}>{invoice.status === InvoiceStatus.DRAFT ? 'Ngày lập dự kiến: ' : 'Ngày phát hành: '}</span>
                 <strong style={{ color: '#262626' }}>{formatDate(invoice.issueDate)}</strong>
               </div>
               <div>
@@ -319,11 +382,12 @@ export default function InvoiceDetailView() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ backgroundColor: '#f0f5ff' }}>
-                <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '5%' }}>STT</th>
-                <th style={{ padding: '10px 8px', textAlign: 'left', borderBottom: '2px solid #1890ff', width: '45%' }}>Tên dịch vụ</th>
-                <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '10%' }}>Số lượng</th>
-                <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '20%' }}>Đơn giá (VNĐ)</th>
-                <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '20%' }}>Thành tiền (VNĐ)</th>
+                <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '6%' }}>STT</th>
+                <th style={{ padding: '10px 8px', textAlign: 'left', borderBottom: '2px solid #1890ff', width: '38%' }}>Tên dịch vụ</th>
+                <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '9%' }}>SL</th>
+                <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '18%' }}>Đơn giá (VNĐ)</th>
+                <th style={{ padding: '10px 8px', textAlign: 'center', borderBottom: '2px solid #1890ff', width: '10%' }}>VAT (%)</th>
+                <th style={{ padding: '10px 8px', textAlign: 'right', borderBottom: '2px solid #1890ff', width: '19%' }}>Tiền hàng (VNĐ)</th>
               </tr>
             </thead>
             <tbody>
@@ -339,12 +403,15 @@ export default function InvoiceDetailView() {
                     </td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'center' }}>{item.quantity}</td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
+                    <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'center' }}>
+                      <Tag color="blue" style={{ margin: 0 }}>{item.taxRate ?? invoice.taxRate ?? 10}%</Tag>
+                    </td>
                     <td style={{ padding: '10px 8px', borderBottom: '1px solid #f0f0f0', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(item.amount)}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} style={{ padding: 20, textAlign: 'center', color: '#8c8c8c' }}>Không có dòng chi tiết</td>
+                  <td colSpan={6} style={{ padding: 20, textAlign: 'center', color: '#8c8c8c' }}>Không có dòng chi tiết</td>
                 </tr>
               )}
             </tbody>
@@ -354,7 +421,7 @@ export default function InvoiceDetailView() {
         {/* Tổng kết tiền */}
         <div style={{ width: 360, marginLeft: 'auto', marginBottom: 32, position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', color: '#595959', fontSize: 13 }}>
-            <span>Cộng tiền hàng:</span>
+            <span>Cộng tiền hàng (chưa VAT):</span>
             <span>{formatCurrency(invoice.subtotal)}</span>
           </div>
           {invoice.discount > 0 && (
@@ -364,7 +431,7 @@ export default function InvoiceDetailView() {
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', color: '#595959', fontSize: 13 }}>
-            <span>Thuế suất VAT ({invoice.taxRate}%):</span>
+            <span>Tổng tiền thuế VAT:</span>
             <span>{formatCurrency(invoice.taxAmount)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #262626', marginTop: 8, paddingTop: 10 }}>
@@ -402,7 +469,7 @@ export default function InvoiceDetailView() {
       {/* Quick Payment Modal */}
       <Modal
         open={isPaymentModalOpen}
-        title={`Ghi nhận thanh toán cho Hóa đơn #${invoice.invoiceNumber}`}
+        title={`Ghi nhận thanh toán cho hóa đơn #${invoice.invoiceNumber}`}
         onCancel={() => setIsPaymentModalOpen(false)}
         footer={[
           <Button key="cancel" onClick={() => setIsPaymentModalOpen(false)}>Hủy</Button>,
@@ -428,7 +495,7 @@ export default function InvoiceDetailView() {
                 setIsPaymentModalOpen(false);
                 fetchInvoice();
               } catch (err: any) {
-                message.error(err.message || 'Thanh toán thất bại');
+                message.error(err.response?.data?.message || err.message || 'Thanh toán thất bại');
               } finally {
                 setPaymentSubmitting(false);
               }

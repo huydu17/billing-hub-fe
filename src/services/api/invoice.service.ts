@@ -64,6 +64,8 @@ function mapInvoice(raw: any): IInvoice {
           quantity: Number(item.quantity) || 1,
           unitPrice: Number(item.unitPrice) || 0,
           amount: Number(item.amount) || 0,
+          taxRate: item.taxRate != null ? Number(item.taxRate) : undefined,
+          taxAmount: item.taxAmount != null ? Number(item.taxAmount) : undefined,
         }))
       : [],
   };

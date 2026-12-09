@@ -25,6 +25,8 @@ export interface ISubscription {
   nextBillDate?: string;
   status: SubscriptionStatus;
   createdAt?: string;
+  initialInvoiceId?: string;
+  initialInvoiceNumber?: string;
 }
 
 export interface SubscriptionItemCreatePayload {
@@ -41,4 +43,6 @@ export interface SubscriptionCreatePayload {
   startDate?: string;
   endDate?: string;
   items: SubscriptionItemCreatePayload[];
+  generateFirstInvoice?: boolean;
+  issueFirstInvoiceImmediately?: boolean;
 }

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Breadcrumb,
   Input,
@@ -14,6 +15,7 @@ import {
   Steps,
   InputNumber,
   Radio,
+  Switch,
   Row,
   Col,
   Descriptions,
@@ -46,6 +48,7 @@ interface DraftItemRow {
 }
 
 export default function SubscriptionListView() {
+  const navigate = useNavigate();
   const [form] = Form.useForm();
   const watchedItems: DraftItemRow[] = Form.useWatch('items', form) || [];
   const watchedStartDate: string | undefined = Form.useWatch('startDate', form);
@@ -68,6 +71,9 @@ export default function SubscriptionListView() {
   const [currentStep, setCurrentStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [totalPreview, setTotalPreview] = useState(0);
+  const [taxPreview, setTaxPreview] = useState(0);
+  const [generateFirstInvoice, setGenerateFirstInvoice] = useState(false);
+  const [issueFirstInvoiceImmediately, setIssueFirstInvoiceImmediately] = useState(false);
 
   // --- HELPERS ---
   const formatCurrency = (value: number) =>
@@ -142,12 +148,19 @@ export default function SubscriptionListView() {
 
   const recalcTotal = () => {
     const items: DraftItemRow[] = form.getFieldValue('items') || [];
-    const total = items.reduce((sum, item) => {
+    let total = 0;
+    let taxSum = 0;
+    items.forEach((item) => {
       const qty = Number(item?.quantity) || 0;
       const price = Number(item?.unitPrice) || 0;
-      return sum + qty * price;
-    }, 0);
+      const lineTotal = qty * price;
+      const srv = services.find(s => String(s.id) === String(item?.serviceId));
+      const vatRate = srv?.taxRate ?? 10;
+      total += lineTotal;
+      taxSum += (lineTotal * vatRate) / 100;
+    });
     setTotalPreview(total);
+    setTaxPreview(taxSum);
   };
 
   // --- COMPUTED: Filtered Data ---
@@ -184,6 +197,9 @@ export default function SubscriptionListView() {
     setViewingRecord(null);
     setCurrentStep(0);
     setTotalPreview(0);
+    setTaxPreview(0);
+    setGenerateFirstInvoice(false);
+    setIssueFirstInvoiceImmediately(false);
     form.resetFields();
 
     const today = new Date().toISOString().split('T')[0];
@@ -271,12 +287,32 @@ export default function SubscriptionListView() {
           quantity: Number(it.quantity) || 1,
           unitPrice: Number(it.unitPrice) || 0,
         })),
+        generateFirstInvoice,
+        issueFirstInvoiceImmediately: generateFirstInvoice ? issueFirstInvoiceImmediately : false,
       };
 
-      await subscriptionService.createSubscription(payload);
-      message.success('Đăng ký thuê bao dịch vụ mới thành công!');
+      const created = await subscriptionService.createSubscription(payload);
       closeModal();
       fetchSubscriptions();
+
+      if (created.initialInvoiceId) {
+        Modal.success({
+          title: 'Đăng ký thuê bao & xuất hóa đơn kỳ đầu thành công!',
+          content: (
+            <div>
+              Hợp đồng thuê bao đã được tạo kèm hóa đơn kỳ đầu{' '}
+              <strong>{created.initialInvoiceNumber}</strong>{' '}
+              ({issueFirstInvoiceImmediately ? 'Đã phát hành' : 'Bản nháp'}).
+            </div>
+          ),
+          okText: 'Xem & Thanh toán ngay',
+          cancelText: 'Ở lại trang này',
+          okCancel: true,
+          onOk: () => navigate(`/billing/invoices/${created.initialInvoiceId}`),
+        });
+      } else {
+        message.success('Đăng ký thuê bao dịch vụ mới thành công!');
+      }
     } catch (err: any) {
       message.error(err.response?.data?.message || err.message || 'Đăng ký thuê bao thất bại');
     } finally {
@@ -433,9 +469,17 @@ export default function SubscriptionListView() {
 
   const detailItemColumns = [
     { title: 'Dịch vụ', dataIndex: 'serviceName', key: 'serviceName', render: (v: string) => <strong>{v}</strong> },
-    { title: 'SL', dataIndex: 'quantity', key: 'quantity', align: 'center' as const, width: 65 },
+    { title: 'SL', dataIndex: 'quantity', key: 'quantity', align: 'center' as const, width: 60 },
     { title: 'Đơn giá', dataIndex: 'unitPrice', key: 'unitPrice', align: 'right' as const, render: (v: number) => formatCurrency(v) },
-    { title: 'Thành tiền', dataIndex: 'amount', key: 'amount', align: 'right' as const, render: (v: number) => <strong style={{ color: '#f5222d' }}>{formatCurrency(v)}</strong> },
+    {
+      title: 'VAT',
+      dataIndex: 'taxRate',
+      key: 'taxRate',
+      align: 'center' as const,
+      width: 75,
+      render: (v?: number) => <Tag color="blue" style={{ margin: 0 }}>{v ?? 10}%</Tag>
+    },
+    { title: 'Tiền hàng', dataIndex: 'amount', key: 'amount', align: 'right' as const, render: (v: number) => <strong>{formatCurrency(v)}</strong> },
   ];
 
   // Build summary rows for Step 3 confirmation
@@ -448,6 +492,7 @@ export default function SubscriptionListView() {
       id: String(idx),
       serviceId: Number(it?.serviceId) || 0,
       serviceName: svc?.name || 'Chưa chọn',
+      taxRate: svc?.taxRate ?? 10,
       quantity: qty,
       unitPrice,
       amount: qty * unitPrice,
@@ -459,13 +504,13 @@ export default function SubscriptionListView() {
       {/* Breadcrumb */}
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Khách hàng (CRM)</Breadcrumb.Item>
-        <Breadcrumb.Item>Quản lý Thuê bao</Breadcrumb.Item>
+        <Breadcrumb.Item>Khách hàng</Breadcrumb.Item>
+        <Breadcrumb.Item>Quản lý thuê bao</Breadcrumb.Item>
       </Breadcrumb>
 
       {/* Page Header Area */}
       <div className="page-header">
-        <h2 className="page-title">Quản lý Hợp đồng & Thuê bao Dịch vụ</h2>
+        <h2 className="page-title">Quản lý hợp đồng & thuê bao dịch vụ</h2>
 
         <div className="filter-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Input
@@ -518,7 +563,7 @@ export default function SubscriptionListView() {
       {/* Modal Đăng ký / Xem chi tiết Thuê bao */}
       <Modal
         open={isModalVisible}
-        title={isViewMode ? `Chi tiết Hợp đồng Thuê bao #${viewingRecord?.id || ''}` : 'Đăng ký Hợp đồng Thuê bao mới'}
+        title={isViewMode ? `Chi tiết hợp đồng thuê bao #${viewingRecord?.id || ''}` : 'Đăng ký hợp đồng thuê bao mới'}
         width={760}
         centered
         onCancel={closeModal}
@@ -577,12 +622,37 @@ export default function SubscriptionListView() {
               pagination={false}
               size="small"
             />
-            <div style={{ textAlign: 'right', marginTop: 12, fontSize: 15 }}>
-              Tổng cước mỗi kỳ:{' '}
-              <strong style={{ color: '#f5222d', fontSize: 17 }}>
-                {formatCurrency(viewingRecord.contractedPrice)}
-              </strong>
-            </div>
+            {(() => {
+              const viewSubtotal = viewingRecord.contractedPrice || 0;
+              const viewTax = viewingRecord.items.reduce(
+                (sum, it) => sum + ((Number(it.amount) || 0) * (it.taxRate ?? 10)) / 100,
+                0
+              );
+              return (
+                <div
+                  style={{
+                    marginTop: 14,
+                    padding: '12px 16px',
+                    backgroundColor: '#fafafa',
+                    border: '1px solid #f0f0f0',
+                    borderRadius: 6,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ color: '#595959' }}>Tổng tiền hàng (chưa VAT):</span>
+                    <span style={{ fontWeight: 500 }}>{formatCurrency(viewSubtotal)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ color: '#595959' }}>Tổng tiền thuế VAT:</span>
+                    <span style={{ fontWeight: 500 }}>{formatCurrency(viewTax)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #d9d9d9', paddingTop: 6 }}>
+                    <span style={{ fontWeight: 600 }}>Tổng thanh toán / kỳ:</span>
+                    <strong style={{ color: '#f5222d', fontSize: 17 }}>{formatCurrency(viewSubtotal + viewTax)}</strong>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         ) : (
           <>
@@ -603,7 +673,7 @@ export default function SubscriptionListView() {
                 {currentStep === 0 && (
                   <>
                     <Form.Item
-                      label="Chọn Khách hàng"
+                      label="Chọn khách hàng"
                       name="customerId"
                       rules={[{ required: true, message: 'Vui lòng chọn khách hàng!' }]}
                     >
@@ -684,12 +754,27 @@ export default function SubscriptionListView() {
                       Bạn có thể gắn <strong>nhiều dịch vụ cùng chu kỳ</strong> và số lượng vào chung một hợp đồng thuê bao. Khi đến kỳ chốt cước, hệ thống sẽ gom toàn bộ vào <strong>1 hóa đơn duy nhất</strong>.
                     </div>
 
-                    <Row gutter={8} style={{ fontWeight: 600, fontSize: 12, color: '#8c8c8c', marginBottom: 6 }}>
-                      <Col span={11}>Dịch vụ đang kinh doanh</Col>
-                      <Col span={4}>Số lượng</Col>
-                      <Col span={7}>Đơn giá ký kết (VNĐ)</Col>
-                      <Col span={2}></Col>
-                    </Row>
+                    <div
+                      style={{
+                        backgroundColor: '#fafafa',
+                        border: '1px solid #f0f0f0',
+                        borderRadius: 6,
+                        padding: '8px 10px',
+                        marginBottom: 10,
+                        fontWeight: 600,
+                        fontSize: 12,
+                        color: '#595959'
+                      }}
+                    >
+                      <Row gutter={8} align="middle">
+                        <Col span={9}>Dịch vụ đang kinh doanh *</Col>
+                        <Col span={3} style={{ textAlign: 'center' }}>Số lượng *</Col>
+                        <Col span={4} style={{ textAlign: 'right' }}>Đơn giá (VNĐ) *</Col>
+                        <Col span={3} style={{ textAlign: 'center' }}>VAT (%)</Col>
+                        <Col span={4} style={{ textAlign: 'right' }}>Tiền hàng</Col>
+                        <Col span={1}></Col>
+                      </Row>
+                    </div>
 
                     <Form.List name="items">
                       {(fields, { add, remove }) => (
@@ -705,9 +790,15 @@ export default function SubscriptionListView() {
                               s => !otherSelectedIds.has(String(s.id))
                             );
 
+                            const currentService = services.find(
+                              s => String(s.id) === String(watchedItems[name]?.serviceId)
+                            );
+                            const currentVat = currentService?.taxRate ?? null;
+                            const lineTotal = (Number(watchedItems[name]?.quantity) || 0) * (Number(watchedItems[name]?.unitPrice) || 0);
+
                             return (
-                              <Row gutter={8} key={key} align="middle" style={{ marginBottom: 10 }}>
-                                <Col span={11}>
+                              <Row gutter={8} key={key} align="middle" style={{ marginBottom: 10, padding: '0 10px' }}>
+                                <Col span={9}>
                                   <Form.Item
                                     {...restField}
                                     name={[name, 'serviceId']}
@@ -730,7 +821,7 @@ export default function SubscriptionListView() {
                                     </Select>
                                   </Form.Item>
                                 </Col>
-                                <Col span={4}>
+                                <Col span={3}>
                                   <Form.Item
                                     {...restField}
                                     name={[name, 'quantity']}
@@ -740,7 +831,7 @@ export default function SubscriptionListView() {
                                     <InputNumber min={1} style={{ width: '100%' }} placeholder="SL" />
                                   </Form.Item>
                                 </Col>
-                                <Col span={7}>
+                                <Col span={4}>
                                   <Form.Item
                                     {...restField}
                                     name={[name, 'unitPrice']}
@@ -756,7 +847,17 @@ export default function SubscriptionListView() {
                                     />
                                   </Form.Item>
                                 </Col>
-                                <Col span={2} style={{ textAlign: 'center' }}>
+                                <Col span={3} style={{ textAlign: 'center' }}>
+                                  {currentVat !== null ? (
+                                    <Tag color="blue" style={{ margin: 0 }}>{currentVat}%</Tag>
+                                  ) : (
+                                    <span style={{ color: '#bfbfbf' }}>-</span>
+                                  )}
+                                </Col>
+                                <Col span={4} style={{ textAlign: 'right', fontWeight: 600, color: '#262626', fontSize: 13 }}>
+                                  {formatCurrency(lineTotal)}
+                                </Col>
+                                <Col span={1} style={{ textAlign: 'center' }}>
                                   {fields.length > 1 && (
                                     <Button
                                       type="text"
@@ -801,13 +902,20 @@ export default function SubscriptionListView() {
                         backgroundColor: '#fafafa',
                         border: '1px solid #f0f0f0',
                         borderRadius: 6,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
                       }}
                     >
-                      <span style={{ fontWeight: 500 }}>Tổng cước định kỳ (chưa VAT):</span>
-                      <strong style={{ color: '#f5222d', fontSize: 17 }}>{formatCurrency(totalPreview)}</strong>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <span style={{ color: '#595959' }}>Tổng tiền hàng (chưa VAT):</span>
+                        <span style={{ fontWeight: 500 }}>{formatCurrency(totalPreview)}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <span style={{ color: '#595959' }}>Tổng tiền thuế VAT:</span>
+                        <span style={{ fontWeight: 500 }}>{formatCurrency(taxPreview)}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #d9d9d9', paddingTop: 6 }}>
+                        <span style={{ fontWeight: 600 }}>Tổng thanh toán / kỳ:</span>
+                        <strong style={{ color: '#f5222d', fontSize: 17 }}>{formatCurrency(totalPreview + taxPreview)}</strong>
+                      </div>
                     </div>
                   </>
                 )}
@@ -816,7 +924,7 @@ export default function SubscriptionListView() {
                 {currentStep === 2 && (
                   <div>
                     <div style={{ backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', padding: 14, borderRadius: 6, marginBottom: 14 }}>
-                      <h4 style={{ margin: '0 0 8px 0', color: '#52c41a' }}>Xác nhận thông tin Hợp đồng Thuê bao</h4>
+                      <h4 style={{ margin: '0 0 8px 0', color: '#52c41a' }}>Xác nhận thông tin hợp đồng thuê bao</h4>
                       <Row gutter={[16, 6]}>
                         <Col xs={24} sm={12}>
                           Khách hàng:{' '}
@@ -846,9 +954,56 @@ export default function SubscriptionListView() {
                       size="small"
                     />
 
-                    <div style={{ textAlign: 'right', marginTop: 12, fontSize: 15 }}>
-                      Tổng cước mỗi kỳ:{' '}
-                      <strong style={{ color: '#f5222d', fontSize: 18 }}>{formatCurrency(totalPreview)}</strong>
+                    <div
+                      style={{
+                        marginTop: 14,
+                        padding: '12px 16px',
+                        backgroundColor: '#f0f5ff',
+                        border: '1px solid #adc6ff',
+                        borderRadius: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#1d39c4' }}>
+                            Thu cước kỳ đầu ngay (Trả trước)
+                          </div>
+                          <div style={{ fontSize: 12, color: '#595959', marginTop: 2 }}>
+                            Tự động sinh hóa đơn cho kỳ cước đầu tiên ngay khi hoàn tất đăng ký.
+                          </div>
+                        </div>
+                        <Switch
+                          checked={generateFirstInvoice}
+                          onChange={(checked) => {
+                            setGenerateFirstInvoice(checked);
+                            if (!checked) setIssueFirstInvoiceImmediately(false);
+                          }}
+                        />
+                      </div>
+
+                      {generateFirstInvoice && (
+                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed #91caff' }}>
+                          <Radio.Group
+                            value={issueFirstInvoiceImmediately}
+                            onChange={(e) => setIssueFirstInvoiceImmediately(e.target.value)}
+                          >
+                            <Space direction="vertical" size={4}>
+                              <Radio value={false}>Tạo bản nháp</Radio>
+                              <Radio value={true}>Phát hành ngay</Radio>
+                            </Space>
+                          </Radio.Group>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ textAlign: 'right', marginTop: 12, fontSize: 14 }}>
+                      <div style={{ color: '#595959', marginBottom: 4 }}>
+                        Tiền hàng (chưa VAT): <strong>{formatCurrency(totalPreview)}</strong> | Tiền thuế VAT: <strong>{formatCurrency(taxPreview)}</strong>
+                      </div>
+                      <div style={{ fontSize: 15 }}>
+                        Tổng thanh toán / kỳ:{' '}
+                        <strong style={{ color: '#f5222d', fontSize: 18 }}>{formatCurrency(totalPreview + taxPreview)}</strong>
+                      </div>
                     </div>
                   </div>
                 )}

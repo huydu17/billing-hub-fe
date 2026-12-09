@@ -91,22 +91,75 @@ export default function AuditLogView() {
   const getActionColor = (action: string) => {
     switch (action?.toUpperCase()) {
       case 'CREATE': return 'green';
-      case 'UPDATE': return 'orange';
-      case 'DELETE': return 'red';
+      case 'UPDATE':
+      case 'STATUS_CHANGE': return 'orange';
+      case 'DELETE':
+      case 'CANCEL':
+      case 'AUTO_SUSPEND': return 'red';
+      case 'WIN_BACK': return 'cyan';
       default: return 'blue';
     }
   };
 
+  const getActionLabel = (action: string) => {
+    switch (action?.toUpperCase()) {
+      case 'CREATE': return 'Tạo mới';
+      case 'UPDATE': return 'Cập nhật';
+      case 'DELETE': return 'Xóa';
+      case 'ISSUE': return 'Phát hành';
+      case 'CANCEL': return 'Hủy bỏ';
+      case 'STATUS_CHANGE': return 'Đổi trạng thái';
+      case 'WIN_BACK': return 'Kích hoạt lại';
+      case 'AUTO_SUSPEND': return 'Tự động tạm ngưng';
+      default: return action || '-';
+    }
+  };
+
+  const getEntityLabel = (entityName?: string) => {
+    switch (entityName?.toLowerCase()) {
+      case 'invoice': return 'Hóa đơn';
+      case 'customer': return 'Khách hàng';
+      case 'subscription': return 'Thuê bao';
+      case 'payment': return 'Thanh toán';
+      case 'service': return 'Dịch vụ';
+      case 'user': return 'Nhân viên';
+      case 'role': return 'Phân quyền';
+      case 'systemsetting': return 'Cấu hình hệ thống';
+      default: return entityName || '-';
+    }
+  };
+
+  const formatAuditValue = (val?: string | null) => {
+    if (!val) return 'Không có';
+    const map: Record<string, string> = {
+      DRAFT: 'Bản nháp',
+      ISSUED: 'Đã phát hành',
+      PAID: 'Đã thanh toán',
+      OVERDUE: 'Quá hạn',
+      CANCELLED: 'Đã hủy',
+      ACTIVE: 'Đang hoạt động',
+      LEAD: 'Tiềm năng',
+      SUSPENDED: 'Tạm ngưng',
+      CHURNED: 'Ngừng sử dụng',
+    };
+    const trimmed = val.trim();
+    return map[trimmed.toUpperCase()] || val;
+  };
+
   const getEventTag = (eventType: string) => {
     switch (eventType) {
+      case 'LOGIN_ATTEMPT':
+        return <Tag color="blue">Yêu cầu đăng nhập</Tag>;
       case 'LOGIN_ATTEMPT_SUCCESS':
         return <Tag color="green">Đăng nhập thành công</Tag>;
       case 'LOGIN_ATTEMPT_FAILURE':
         return <Tag color="red">Đăng nhập thất bại</Tag>;
       case 'PASSWORD_UPDATE':
         return <Tag color="orange">Đổi mật khẩu</Tag>;
+      case 'PROFILE_UPDATE':
+        return <Tag color="cyan">Cập nhật hồ sơ</Tag>;
       case 'MFA_UPDATE':
-        return <Tag color="purple">Cập nhật 2FA</Tag>;
+        return <Tag color="purple">Cập nhật xác thực 2 bước</Tag>;
       case 'LOGOUT':
         return <Tag color="default">Đăng xuất</Tag>;
       default:
@@ -137,8 +190,8 @@ export default function AuditLogView() {
       'Thời gian': formatDate(log.changedAt),
       'Người thực hiện': log.changedByName,
       'Email': log.changedByEmail,
-      'Hành động': log.action,
-      'Đối tượng': `${log.entityName} (ID: ${log.entityId})`
+      'Hành động': getActionLabel(log.action),
+      'Đối tượng': `${getEntityLabel(log.entityName)} #${log.entityId}`
     }));
   }, [filteredDataLogs]);
 
@@ -190,8 +243,8 @@ export default function AuditLogView() {
       width: '15%',
       align: 'center' as const,
       render: (action: string) => (
-        <Tag color={getActionColor(action)} style={{ fontWeight: 600, textTransform: 'uppercase' }}>
-          {action}
+        <Tag color={getActionColor(action)} style={{ fontWeight: 500 }}>
+          {getActionLabel(action)}
         </Tag>
       ),
     },
@@ -200,8 +253,8 @@ export default function AuditLogView() {
       key: 'resource', 
       width: '25%', 
       render: (_: any, record: IAuditLogData) => (
-        <span style={{ fontFamily: 'monospace', background: '#f5f5f5', padding: '2px 8px', borderRadius: 4, fontWeight: 500 }}>
-          {record.entityName} #{record.entityId}
+        <span style={{ background: '#f5f5f5', padding: '2px 8px', borderRadius: 4, fontWeight: 500 }}>
+          {getEntityLabel(record.entityName)} #{record.entityId}
         </span>
       ) 
     },
@@ -271,7 +324,7 @@ export default function AuditLogView() {
       width: '13%', 
       render: (text: string) => (
         <span style={{ fontFamily: 'monospace', background: '#f5f5f5', padding: '2px 6px', borderRadius: 4, color: '#595959' }}>
-          {text || '127.0.0.1'}
+          {text || '-'}
         </span>
       ) 
     }
@@ -280,7 +333,7 @@ export default function AuditLogView() {
   const tabItems = [
     {
       key: 'data-logs',
-      label: 'Nhật ký Dữ liệu (Audit Logs)',
+      label: 'Nhật ký dữ liệu',
       children: (
         <div className="tab-content">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
@@ -303,7 +356,7 @@ export default function AuditLogView() {
               <Option value="CREATE">Thêm mới</Option>
               <Option value="UPDATE">Cập nhật</Option>
               <Option value="DELETE">Xóa</Option>
-              <Option value="ISSUE">Phát hành HĐ</Option>
+              <Option value="ISSUE">Phát hành hóa đơn</Option>
               <Option value="CANCEL">Hủy</Option>
               <Option value="STATUS_CHANGE">Đổi trạng thái</Option>
               <Option value="AUTO_CREATE">Tạo tự động</Option>
@@ -314,7 +367,7 @@ export default function AuditLogView() {
             <ExcelExportButton 
               data={excelDataDataLogs} 
               filename="Nhat_ky_du_lieu" 
-              sheetName="Audit Logs"
+              sheetName="Nhật ký dữ liệu"
               columnWidths={[{ wch: 22 }, { wch: 20 }, { wch: 25 }, { wch: 15 }, { wch: 25 }]}
             />
           </div>
@@ -332,7 +385,7 @@ export default function AuditLogView() {
     },
     {
       key: 'access-logs',
-      label: 'Nhật ký Đăng nhập & Thiết bị (Access Logs)',
+      label: 'Nhật ký đăng nhập & thiết bị',
       children: (
         <div className="tab-content">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
@@ -349,7 +402,7 @@ export default function AuditLogView() {
             <ExcelExportButton 
               data={excelDataAccessLogs} 
               filename="Nhat_ky_truy_cap" 
-              sheetName="Access Logs"
+              sheetName="Nhật ký truy cập"
               columnWidths={[{ wch: 22 }, { wch: 20 }, { wch: 25 }, { wch: 25 }, { wch: 20 }, { wch: 15 }]}
             />
           </div>
@@ -373,11 +426,11 @@ export default function AuditLogView() {
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
         <Breadcrumb.Item>Hệ thống</Breadcrumb.Item>
-        <Breadcrumb.Item>Nhật ký Hoạt động</Breadcrumb.Item>
+        <Breadcrumb.Item>Nhật ký hoạt động</Breadcrumb.Item>
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Nhật ký Kiểm toán & Truy cập Hệ thống</h2>
+        <h2 className="page-title">Nhật ký kiểm toán & truy cập hệ thống</h2>
       </div>
 
       <Card bordered={false} className="tabs-card">
@@ -392,7 +445,7 @@ export default function AuditLogView() {
       {/* Detail Modal */}
       <Modal
         open={isModalVisible}
-        title={`Chi tiết thay đổi [${selectedLog?.entityName} #${selectedLog?.entityId}]`}
+        title={`Chi tiết thay đổi — ${getEntityLabel(selectedLog?.entityName)} #${selectedLog?.entityId}`}
         onCancel={() => setIsModalVisible(false)}
         footer={[
           <Button key="close" type="primary" onClick={() => setIsModalVisible(false)}>
@@ -403,22 +456,22 @@ export default function AuditLogView() {
       >
         {selectedLog && (
           <div style={{ padding: '8px 0' }}>
-            <p><strong>Người thực hiện:</strong> {selectedLog.changedByName} ({selectedLog.changedByEmail})</p>
+            <p><strong>Người thực hiện:</strong> {selectedLog.changedByName} — {selectedLog.changedByEmail}</p>
             <p><strong>Thời gian:</strong> {formatDate(selectedLog.changedAt)}</p>
-            <p><strong>Hành động:</strong> <Tag color={getActionColor(selectedLog.action)}>{selectedLog.action}</Tag></p>
+            <p><strong>Hành động:</strong> <Tag color={getActionColor(selectedLog.action)}>{getActionLabel(selectedLog.action)}</Tag></p>
 
             <div style={{ marginTop: 16 }}>
               <div style={{ marginBottom: 12 }}>
-                <strong style={{ color: '#f5222d' }}>Dữ liệu trước thay đổi (Old Value):</strong>
-                <pre style={{ background: '#fff1f0', padding: 12, borderRadius: 6, maxHeight: 150, overflow: 'auto', marginTop: 4 }}>
-                  {selectedLog.oldValue || '(Không có)'}
+                <strong style={{ color: '#f5222d' }}>Dữ liệu trước thay đổi:</strong>
+                <pre style={{ background: '#fff1f0', padding: 12, borderRadius: 6, maxHeight: 150, overflow: 'auto', marginTop: 4, fontFamily: 'inherit', whiteSpace: 'pre-wrap' }}>
+                  {formatAuditValue(selectedLog.oldValue)}
                 </pre>
               </div>
 
               <div>
-                <strong style={{ color: '#52c41a' }}>Dữ liệu sau thay đổi (New Value):</strong>
-                <pre style={{ background: '#f6ffed', padding: 12, borderRadius: 6, maxHeight: 150, overflow: 'auto', marginTop: 4 }}>
-                  {selectedLog.newValue || '(Không có)'}
+                <strong style={{ color: '#52c41a' }}>Dữ liệu sau thay đổi:</strong>
+                <pre style={{ background: '#f6ffed', padding: 12, borderRadius: 6, maxHeight: 150, overflow: 'auto', marginTop: 4, fontFamily: 'inherit', whiteSpace: 'pre-wrap' }}>
+                  {formatAuditValue(selectedLog.newValue)}
                 </pre>
               </div>
             </div>

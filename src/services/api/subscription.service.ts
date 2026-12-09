@@ -73,6 +73,8 @@ function mapSubscription(raw: any): ISubscription {
     nextBillDate: raw.nextBillDate || '',
     status: raw.status as SubscriptionStatus,
     createdAt: raw.createdAt || '',
+    initialInvoiceId: raw.initialInvoiceId != null ? String(raw.initialInvoiceId) : undefined,
+    initialInvoiceNumber: raw.initialInvoiceNumber || undefined,
   };
 }
 

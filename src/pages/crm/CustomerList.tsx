@@ -379,12 +379,12 @@ export default function CustomerListView() {
     <div className="page-container">
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
-        <Breadcrumb.Item>Khách hàng (CRM)</Breadcrumb.Item>
-        <Breadcrumb.Item>Quản lý Khách hàng</Breadcrumb.Item>
+        <Breadcrumb.Item>Khách hàng</Breadcrumb.Item>
+        <Breadcrumb.Item>Quản lý khách hàng</Breadcrumb.Item>
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Quản lý Khách hàng</h2>
+        <h2 className="page-title">Quản lý khách hàng</h2>
 
         <div className="filter-actions">
           <Input
@@ -483,9 +483,9 @@ export default function CustomerListView() {
       <Modal
         open={isModalVisible}
         title={
-          isEditMode ? 'Chỉnh sửa Khách hàng'
-          : isViewMode ? 'Chi tiết Khách hàng'
-          : 'Thêm Khách hàng mới'
+          isEditMode ? 'Chỉnh sửa khách hàng'
+          : isViewMode ? 'Chi tiết khách hàng'
+          : 'Thêm khách hàng mới'
         }
         width={720}
         centered
@@ -513,7 +513,7 @@ export default function CustomerListView() {
           <Row gutter={24}>
             <Col xs={24} sm={12}>
               <Form.Item
-                label="Tên Khách hàng"
+                label="Tên khách hàng"
                 name="name"
                 rules={[{ required: true, message: 'Vui lòng nhập tên khách hàng!' }]}
               >
@@ -529,7 +529,7 @@ export default function CustomerListView() {
                   { type: 'email', message: 'Email không hợp lệ!' },
                 ]}
               >
-                <Input placeholder="email@company.com" disabled={isEditMode} />
+                <Input placeholder="email@company.com" disabled={isEditMode || isViewMode} />
               </Form.Item>
             </Col>
           </Row>

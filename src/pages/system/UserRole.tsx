@@ -41,6 +41,7 @@ const { Option } = Select;
 const getRoleLabel = (roleName: string) => {
   switch (roleName.toUpperCase()) {
     case 'ADMIN':
+      return 'Quản trị viên';
     case 'SYSADMIN':
       return 'Quản trị hệ thống';
     case 'SALE':
@@ -426,7 +427,7 @@ export default function UserRoleView() {
   const tabItems = [
     {
       key: 'users',
-      label: 'Danh sách Nhân viên',
+      label: 'Danh sách nhân viên',
       children: (
         <div className="tab-content">
           <div className="filter-actions" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
@@ -497,7 +498,7 @@ export default function UserRoleView() {
     },
     {
       key: 'permissions',
-      label: 'Ma trận Phân quyền (Permissions)',
+      label: 'Ma trận phân quyền',
       children: (
         <div className="tab-content">
           <div className="matrix-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -525,7 +526,7 @@ export default function UserRoleView() {
                       <th className="col-module" style={{ background: '#fafafa', padding: '12px 16px', fontWeight: 600, borderBottom: '1px solid #f0f0f0', width: '25%', textAlign: 'left' }}>Module / Tài nguyên</th>
                       <th className="col-action" style={{ background: '#fafafa', padding: '12px 16px', fontWeight: 600, borderBottom: '1px solid #f0f0f0', width: '30%', textAlign: 'left' }}>Hành động (Permission)</th>
                       {matrixRoles.map(r => (
-                        <th key={r} className="col-role text-center" style={{ background: '#fafafa', padding: '12px 16px', fontWeight: 600, borderBottom: '1px solid #f0f0f0', textAlign: 'center' }}>
+                        <th key={r} className="col-role text-center" style={{ background: '#fafafa', padding: '12px 16px', fontWeight: 600, borderBottom: '1px solid #f0f0f0', textAlign: 'center', width: '9%', minWidth: 120, whiteSpace: 'nowrap' }}>
                           {getRoleLabel(r)}
                         </th>
                       ))}
@@ -584,7 +585,7 @@ export default function UserRoleView() {
       />
 
       <div className="page-header">
-        <h2 className="page-title">Quản lý Nhân viên & Phân quyền</h2>
+        <h2 className="page-title">Quản lý nhân viên & phân quyền</h2>
       </div>
 
       <Card bordered={false} className="tabs-card">
@@ -665,7 +666,7 @@ export default function UserRoleView() {
             <Col xs={24} sm={12}>
               <Form.Item 
                 name="roleName" 
-                label="Vai trò (Role)" 
+                label="Vai trò" 
                 rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
               >
                 <Select placeholder="Chọn vai trò">
@@ -677,10 +678,10 @@ export default function UserRoleView() {
                     ))
                   ) : (
                     <>
-                      <Option value="ADMIN">Quản trị hệ thống (ADMIN)</Option>
-                      <Option value="SALE">Kinh doanh (SALE)</Option>
-                      <Option value="ACCOUNTANT">Kế toán (ACCOUNTANT)</Option>
-                      <Option value="MANAGER">Quản lý (MANAGER)</Option>
+                      <Option value="ADMIN">Quản trị viên</Option>
+                      <Option value="SALE">Kinh doanh</Option>
+                      <Option value="ACCOUNTANT">Kế toán</Option>
+                      <Option value="MANAGER">Quản lý</Option>
                     </>
                   )}
                 </Select>

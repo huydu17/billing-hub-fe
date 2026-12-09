@@ -1,22 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Breadcrumb, 
-  Card, 
-  Tabs, 
-  Form, 
-  Upload, 
-  Input, 
-  Row, 
-  Col, 
-  Select, 
-  Checkbox, 
-  InputNumber, 
-  Divider, 
-  Space, 
-  Button, 
+import {
+  Breadcrumb,
+  Card,
+  Tabs,
+  Form,
+  Upload,
+  Input,
+  Row,
+  Col,
+  Select,
+  Checkbox,
+  InputNumber,
+  Divider,
+  Space,
+  Button,
   Spin,
   Grid,
-  message 
+  message
 } from 'antd';
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import settingService, { type SystemSettingsData } from '@/services/api/setting.service';
@@ -120,9 +120,9 @@ export default function SystemSettingsView() {
       label: 'Thông tin tổ chức',
       children: (
         <div className="tab-content">
-          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Thông tin Công ty</h3>
+          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Thông tin công ty</h3>
           <p className="section-desc" style={{ color: '#8c8c8c', marginBottom: 24 }}>Thông tin này sẽ được in trên các chứng từ và hóa đơn xuất cho khách hàng.</p>
-          
+
           <div className="settings-form" style={{ maxWidth: 800 }}>
             {/* Upload Logo */}
             <Form.Item label="Logo công ty">
@@ -153,8 +153,8 @@ export default function SystemSettingsView() {
 
             <Row gutter={16}>
               <Col xs={24} sm={12}>
-                <Form.Item 
-                  label="Tên Công ty / Tổ chức" 
+                <Form.Item
+                  label="Tên công ty / tổ chức"
                   name="companyName"
                   rules={[{ required: true, message: 'Vui lòng nhập tên công ty!' }]}
                 >
@@ -162,8 +162,8 @@ export default function SystemSettingsView() {
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item 
-                  label="Mã số thuế" 
+                <Form.Item
+                  label="Mã số thuế"
                   name="taxCode"
                   rules={[{ required: true, message: 'Vui lòng nhập mã số thuế!' }]}
                 >
@@ -172,8 +172,8 @@ export default function SystemSettingsView() {
               </Col>
             </Row>
 
-            <Form.Item 
-              label="Địa chỉ trụ sở" 
+            <Form.Item
+              label="Địa chỉ trụ sở"
               name="address"
               rules={[{ required: true, message: 'Vui lòng nhập địa chỉ!' }]}
             >
@@ -201,12 +201,15 @@ export default function SystemSettingsView() {
       label: 'Tham số tài chính',
       children: (
         <div className="tab-content">
-          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Thiết lập Tài chính & Kế toán</h3>
-          
+          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Thiết lập tài chính & kế toán</h3>
+
           <div className="settings-form" style={{ maxWidth: 800 }}>
             <Row gutter={16}>
               <Col xs={24} sm={12}>
-                <Form.Item label="Thuế suất VAT mặc định" name="defaultVat">
+                <Form.Item
+                  label="Thuế suất VAT mặc định"
+                  name="defaultVat"
+                >
                   <Select>
                     <Option value="0">0%</Option>
                     <Option value="5">5%</Option>
@@ -216,11 +219,23 @@ export default function SystemSettingsView() {
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item label="Đơn vị tiền tệ" name="currency">
-                  <Select>
-                    <Option value="VND">VNĐ - Đồng Việt Nam</Option>
-                    <Option value="USD">USD - Đô la Mỹ</Option>
-                  </Select>
+                <Form.Item label="Đơn vị tiền tệ">
+                  <div style={{ display: 'flex', alignItems: 'center', height: 32 }}>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        backgroundColor: '#f0f5ff',
+                        color: '#1d39c4',
+                        border: '1px solid #adc6ff',
+                        borderRadius: 6,
+                        padding: '3px 12px',
+                        fontSize: 13,
+                        fontWeight: 500,
+                      }}
+                    >
+                      VNĐ — Đồng Việt Nam
+                    </span>
+                  </div>
                 </Form.Item>
               </Col>
             </Row>
@@ -238,7 +253,7 @@ export default function SystemSettingsView() {
               </Col>
             </Row>
 
-            <Form.Item label="Thông tin tài khoản ngân hàng đầy đủ (In trên hóa đơn)" name="bankInfo">
+            <Form.Item label="Thông tin tài khoản ngân hàng đầy đủ (in trên hóa đơn)" name="bankInfo">
               <TextArea rows={3} placeholder="VD: Ngân hàng VCB - STK: 001100223344 - CTK: CÔNG TY TNHH VNPT-IT" />
             </Form.Item>
           </div>
@@ -250,9 +265,9 @@ export default function SystemSettingsView() {
       label: 'Cơ chế chốt cước',
       children: (
         <div className="tab-content">
-          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Cấu hình Tự động hóa</h3>
+          <h3 className="section-title" style={{ fontSize: 18, fontWeight: 600, color: '#262626', marginBottom: 16, marginTop: 0 }}>Cấu hình tự động hóa</h3>
           <p className="section-desc" style={{ color: '#8c8c8c', marginBottom: 24 }}>Thiết lập các tham số để hệ thống tự động quét và sinh hóa đơn chu kỳ.</p>
-          
+
           <div className="settings-form" style={{ maxWidth: 800 }}>
             <Form.Item label="Ngày chốt cước hàng tháng" name="billingDay">
               <Space>
@@ -285,24 +300,24 @@ export default function SystemSettingsView() {
       <Breadcrumb className="page-breadcrumb">
         <Breadcrumb.Item>Trang chủ</Breadcrumb.Item>
         <Breadcrumb.Item>Hệ thống</Breadcrumb.Item>
-        <Breadcrumb.Item>Cấu hình Hệ thống</Breadcrumb.Item>
+        <Breadcrumb.Item>Cấu hình hệ thống</Breadcrumb.Item>
       </Breadcrumb>
 
       <div className="page-header">
-        <h2 className="page-title">Cấu hình Hệ thống</h2>
+        <h2 className="page-title">Cấu hình hệ thống</h2>
       </div>
 
       <Spin spinning={loading}>
         {/* Tabs Container */}
         <Card bordered={false} className="tabs-card" style={{ minHeight: 500, overflow: 'hidden' }}>
-          <Form 
-            form={form} 
+          <Form
+            form={form}
             layout="vertical"
             initialValues={settings}
           >
-            <Tabs 
-              activeKey={activeTab} 
-              onChange={setActiveTab} 
+            <Tabs
+              activeKey={activeTab}
+              onChange={setActiveTab}
               tabPosition={isMobile ? 'top' : 'left'}
               tabBarStyle={isMobile ? { padding: '8px 16px 0', marginBottom: 0 } : undefined}
               items={tabItems}

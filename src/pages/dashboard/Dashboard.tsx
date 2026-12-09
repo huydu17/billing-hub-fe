@@ -231,7 +231,7 @@ export default function DashboardView() {
           {/* Main Content Area */}
           <Col xs={24} lg={16}>
             <Card
-              title="Xu hướng Doanh thu & Cước phí"
+              title="Xu hướng doanh thu & cước phí"
               bordered={false}
               className="chart-card"
               extra={
@@ -312,7 +312,7 @@ export default function DashboardView() {
 
           {/* Sidebar Area */}
           <Col xs={24} lg={8}>
-            <Card title="Cơ cấu Thuê bao & Khách hàng" bordered={false} className="chart-card">
+            <Card title="Cơ cấu thuê bao & khách hàng" bordered={false} className="chart-card">
               {(() => {
                 const total = stats.activeSubscriptions + stats.activeCustomers + stats.leadCustomers;
                 const bluePct = total > 0 ? Math.round((stats.activeSubscriptions / total) * 100) : 34;
@@ -340,18 +340,18 @@ export default function DashboardView() {
                 </li>
                 <li>
                   <span className="dot green"></span>
-                  <span>Khách hàng Active</span>
+                  <span>Khách hàng hoạt động</span>
                   <strong className="val">{stats.activeCustomers}</strong>
                 </li>
                 <li>
                   <span className="dot yellow"></span>
-                  <span>Khách hàng Lead</span>
+                  <span>Khách hàng tiềm năng</span>
                   <strong className="val">{stats.leadCustomers}</strong>
                 </li>
               </ul>
             </Card>
 
-            <Card title="Trạng thái Vận hành Hệ thống" bordered={false} style={{ marginTop: 24 }}>
+            <Card title="Trạng thái vận hành hệ thống" bordered={false} style={{ marginTop: 24 }}>
               <Timeline>
                 <Timeline.Item color="green">
                   <p style={{ margin: 0 }}>Cơ sở dữ liệu: <strong>Hoạt động bình thường</strong></p>

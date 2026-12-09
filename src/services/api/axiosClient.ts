@@ -76,7 +76,14 @@ axiosClient.interceptors.response.use(
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('userInfo');
         window.location.href = '/login';
-        return Promise.reject(error);
+        const serverMessage =
+      (error.response?.data as any)?.message ||
+      (error.response?.data as any)?.reason;
+    if (serverMessage && typeof serverMessage === 'string') {
+      error.message = serverMessage;
+    }
+
+    return Promise.reject(error);
       }
 
       try {
@@ -117,6 +124,13 @@ axiosClient.interceptors.response.use(
       } finally {
         isRefreshing = false;
       }
+    }
+
+    const serverMessage =
+      (error.response?.data as any)?.message ||
+      (error.response?.data as any)?.reason;
+    if (serverMessage && typeof serverMessage === 'string') {
+      error.message = serverMessage;
     }
 
     return Promise.reject(error);
