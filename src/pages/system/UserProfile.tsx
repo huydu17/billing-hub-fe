@@ -194,8 +194,17 @@ export default function UserProfileView() {
 
           <Row gutter={16}>
             <Col xs={24} sm={12}>
-              <Form.Item label="Số điện thoại" name="phone">
-                <Input size="large" placeholder="0912 345 678" />
+              <Form.Item
+                label="Số điện thoại"
+                name="phone"
+                rules={[
+                  {
+                    pattern: /^(03|05|07|08|09)[0-9]{8}$/,
+                    message: 'SĐT phải gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09',
+                  },
+                ]}
+              >
+                <Input size="large" maxLength={10} placeholder="0912345678" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>

@@ -62,18 +62,9 @@ export default function MfaVerificationView() {
           style={{ marginBottom: 20 }}
         />
       ) : (
-        <>
-          <div style={{ marginBottom: 12, textAlign: 'center', fontSize: 13, color: '#595959' }}>
-            Tài khoản xác thực: <strong>{email}</strong>
-          </div>
-          <Alert
-            message="Chế độ phát triển (Dev Mode)"
-            description="Mã OTP được gửi qua Email & SMS. Trong môi trường Dev (khi chưa kích hoạt Twilio), bạn có thể lấy mã OTP trực tiếp tại Terminal Backend Console."
-            type="info"
-            showIcon
-            style={{ marginBottom: 16, fontSize: 12 }}
-          />
-        </>
+        <div style={{ marginBottom: 16, textAlign: 'center', fontSize: 13, color: '#595959' }}>
+          Tài khoản xác thực: <strong>{email}</strong>
+        </div>
       )}
 
       <div className="mfa-content">

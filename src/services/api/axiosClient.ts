@@ -2,7 +2,7 @@ import axios, { AxiosError } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse, LoginData } from '@/types/auth.types';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8081';
 
 const axiosClient = axios.create({
   baseURL: BASE_URL,

@@ -650,14 +650,17 @@ export default function UserRoleView() {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item 
-                name="phone" 
+              <Form.Item
+                name="phone"
                 label="Số điện thoại"
                 rules={[
-                  { pattern: /^[0-9+\-\s()]{8,15}$/, message: 'Số điện thoại không hợp lệ' }
+                  {
+                    pattern: /^(03|05|07|08|09)[0-9]{8}$/,
+                    message: 'SĐT phải gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09',
+                  },
                 ]}
               >
-                <Input placeholder="0901234567" />
+                <Input maxLength={10} placeholder="0901234567" />
               </Form.Item>
             </Col>
           </Row>

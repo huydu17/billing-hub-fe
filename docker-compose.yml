@@ -1,0 +1,17 @@
+services:
+  billinghub-fe:
+    container_name: billinghub-frontend
+    build:
+      context: .
+      args:
+        VITE_API_URL: ""
+    image: billing-hub-fe:v1
+    restart: unless-stopped
+    ports:
+      - "${FE_PORT:-3000}:80"
+    networks:
+      - billing-hub-net
+
+networks:
+  billing-hub-net:
+    external: true
